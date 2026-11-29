@@ -14,10 +14,20 @@ def _consolidate_list(provider, model, temperature, lines: list[str]) -> list[di
     user = "\n".join(lines)
     messages = [{"role": "system", "content": CONSOLIDATE_SYSTEM},
                 {"role": "user", "content": user}]
-    raw = provider.chat_json_schema(model=model, messages=messages,
-                                     json_schema=CONSOLIDATE_SCHEMA, temperature=temperature)
-    data = json.loads(raw)
-    return data.get("groups", [])
+    try:
+        raw = provider.chat_json_schema(model=model, messages=messages,
+                                         json_schema=CONSOLIDATE_SCHEMA, temperature=temperature)
+    except Exception:
+        return []
+    if not raw or not raw.strip():
+        return []
+    try:
+        data = json.loads(raw)
+    except Exception:
+        return []
+    if not isinstance(data, dict):
+        return []
+    return data.get("groups", []) or []
 
 
 def apply_groups(items: list[dict], groups: list[dict]) -> list[dict]:
@@ -100,19 +110,25 @@ def consolidate_book(provider, model, temperature, items: list[dict]) -> list[di
             continue
         by_type.setdefault(it["card_type"], []).append(it)
     for ct, group_items in by_type.items():
-        lines = []
-        for it in group_items:
-            if "_n" not in it:
-                it["_n"] = id(it)  # fallback
-            lines.append(f"[{it['_n']}] {it['card_type']} | {it['title']} | {str(it.get('summary',''))[:200]}")
-        # renumber for this call
-        # Use sequential numbers
-        renum = {}
-        seq_lines = []
-        for i, it in enumerate(group_items, start=1):
-            renum[it["_n"]] = i
-            seq_lines.append(f"[{i}] {it['card_type']} | {it['title']} | {str(it.get('summary',''))[:200]}")
-        groups = _consolidate_list(provider, model, temperature, seq_lines)
+        # chunk large insight lists
+        chunk_size = 150 if ct == "insight" else len(group_items)
+        for chunk_start in range(0, len(group_items), chunk_size):
+            chunk = group_items[chunk_start:chunk_start + chunk_size]
+            seq_lines = []
+            for i, it in enumerate(chunk, start=1):
+                seq_lines.append(f"[{i}] {it['card_type']} | {it['title']} | {str(it.get('summary',''))[:200]}")
+            groups = _consolidate_list(provider, model, temperature, seq_lines)
+            # map back using local indices
+            # apply groups to this chunk via temp _n
+            for i, it in enumerate(chunk, start=1):
+                it["_n_book"] = it.get("_n")
+                it["_n"] = i
+            # reuse apply_groups
+            from lifekit.items.consolidate import apply_groups as _ag
+            _ag(chunk, groups)
+            for it in chunk:
+                it["_n"] = it.get("_n_book")
+                it.pop("_n_book", None)
         # map back
         # apply using sequential numbers by temporarily setting _n
         for it in group_items:
