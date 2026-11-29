@@ -27,6 +27,8 @@ def run_items_stage(db_path, book_id, run_id=None, provider=None, model=None):
     judge_temp = cfg["judge_temperature"]
     pace = cfg["pace_seconds"]
 
+    from lifekit.db.schema import init_db
+    init_db(db_path)
     conn = sqlite3.connect(str(db_path))
     conn.row_factory = sqlite3.Row
     try:
@@ -39,7 +41,7 @@ def run_items_stage(db_path, book_id, run_id=None, provider=None, model=None):
         all_items = []
         position_counter = 0
         run_rec = None
-        from lifekit.runs import record_run, update_run
+        from lifekit.runs import record_run
         if run_id is None:
             run_id = record_run(db_path, book_id, "items", status="running",
                                 model=model, prompt_hash=prompt_hash())
@@ -156,12 +158,18 @@ def run_items_stage(db_path, book_id, run_id=None, provider=None, model=None):
         stats = {"status": dict(status_counts), "card_type": dict(type_counts),
                  "model_calls": len(sections)}
         conn.close()
-        from lifekit.runs import update_run
-        update_run(db_path, run_id, status="ok", counts=stats)
+        c = sqlite3.connect(str(db_path))
+        c.execute("UPDATE runs SET status=?, counts=?, finished_at=CURRENT_TIMESTAMP WHERE id=?",
+                  ("ok", json.dumps(stats), run_id))
+        c.commit()
+        c.close()
         return run_id
     except Exception as e:
         conn.rollback()
         conn.close()
-        from lifekit.runs import update_run
-        update_run(db_path, run_id, status="failed", counts={"error": str(e)})
+        c = sqlite3.connect(str(db_path))
+        c.execute("UPDATE runs SET status=?, counts=?, finished_at=CURRENT_TIMESTAMP WHERE id=?",
+                  ("failed", json.dumps({"error": str(e)}), run_id))
+        c.commit()
+        c.close()
         raise
