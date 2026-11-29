@@ -24,6 +24,32 @@ def main() -> int:
 
     cmd = args[0]
 
+    if cmd == "eval":
+        import os
+        db_path = os.environ.get("LIFEKIT_DB") or str(__import__("pathlib").Path.home() / ".lifekit" / "lifekit.db")
+        if "--db" in args:
+            idx = args.index("--db")
+            db_path = args[idx + 1]
+        sub = args[1] if len(args) > 1 else ""
+        if sub == "usefulness":
+            u_sub = args[2] if len(args) > 2 else ""
+            book_id = args[3] if len(args) > 3 else ""
+            n = 60
+            if "--n" in args:
+                idx = args.index("--n")
+                n = int(args[idx + 1])
+            if u_sub == "label":
+                from lifekit.evals.usefulness import label_items
+                label_items(db_path, book_id, n=n)
+                return 0
+            if u_sub == "report":
+                from lifekit.evals.usefulness import report
+                res = report(db_path, book_id)
+                print(res["report_path"], res["gate"])
+                return 0 if res["gate"] == "PASS" else 1
+        print("Usage: lifekit eval usefulness {label|report} <book_id> [--n N] [--db PATH]", file=sys.stderr)
+        return 1
+
     if cmd == "ui":
         from lifekit.ui.serve import run as run_ui
 
