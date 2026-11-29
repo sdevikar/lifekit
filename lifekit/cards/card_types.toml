@@ -4,25 +4,35 @@
 
 [insight]
 purpose = "An idea, rule of thumb, pitfall, or term worth keeping"
+item_kinds = ["idea", "rule", "pitfall", "term"]
+allowed_stances = ["author_states", "author_instructs"]
 comment_hint = "What do you make of this?"
 coach_instruction = "Discuss the idea; answer questions about it."
 
 [practice]
 purpose = "A one-off exercise, or a form the author gives, as steps"
+item_kinds = ["exercise", "template"]
+allowed_stances = ["author_instructs"]
 comment_hint = "How did it go?"
 coach_instruction = "Coach through doing it; ask for results."
 
 [habit]
 purpose = "A recurring behavior the author tells the reader to repeat"
+item_kinds = ["habit"]
+allowed_stances = ["author_instructs"]
 comment_hint = "How did it go today?"
 coach_instruction = "Support the check-in; notice patterns."
 
 [reflect]
 purpose = "A journal prompt"
+item_kinds = ["prompt"]
+allowed_stances = ["author_instructs"]
 comment_hint = "Write your entry…"
 coach_instruction = "Reflect with the user; do not grade."
 
 [question]
 purpose = "A self-check question about an idea"
+item_kinds = []
+allowed_stances = ["inferred"]
 comment_hint = "Your answer…"
 coach_instruction = "Reveal the author's answer after the user's first comment; never grade."
