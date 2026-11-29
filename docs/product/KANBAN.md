@@ -86,7 +86,7 @@ section that says what works and what is not there yet:
 | 0 | Feed-only UI: remove the sidebar, the chat pages, the journal page, and the free-chat API | `feed-only-ui/` | — | Draft (do first) |
 | 1 | Card types: five types, their fields, the comment hint and coach instruction per type | `card-types-v1/` | — | Draft |
 | 2 | Book model: PDF and EPUB become sections (front, body, back) and passages with offsets; `lifekit ingest` | `book-model-v1/` | — | Draft |
-| 3 | Item extraction: typed items with stance, per-chapter consolidation, passage anchors, usefulness check, golden set | `item-extraction-v2/` | 1, 2 | Draft |
+| 3 | Item extraction: typed items with stance, per-chapter consolidation, passage anchors, usefulness check, golden set | `item-extraction-v2/` | 1, 2 | In progress (impl + tests done; real eval pending) |
 | 4 | Card generation: one card per item; code builds the OpenUI program; stable ids; question cards | `card-generation/` | 1, 3 | Draft |
 | 5 | Feed: cards in reading order, like and dislike, start where you left off | `feed-v1/` | 0, 4 | Draft |
 | 6 | Card comments: a thread per card, a coach reply to every comment, reactions on replies | `card-comments/` | 5 | Draft |
@@ -125,7 +125,7 @@ silently — a fixed item keeps its row and gets a date.
   `lifekit/reduce/reducer.py` (dedupe_log insert). Suggested disposition: add
   `merged_chapter_title` to `dedupe_log` and validate extra quotes against their
   origin chapter text (Step 8 candidate).
-- **D4 — Spec says "overlapping sections"; implementation has none — LOW/MEDIUM — OPEN.**
+- **D4 — Overlap fixed in item-extraction-v2 (window building with 1-passage overlap) — CLOSED.**
   The Step 2 proposal promises Chonkie `RecursiveChunker` *overlapping* sections
   for oversized chapters; the installed chunker's constructor has no overlap
   parameter, so sections are contiguous and an exercise spanning a boundary can
