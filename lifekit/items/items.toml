@@ -1,0 +1,11 @@
+window_chars = 6000
+overlap_passages = 1
+max_quote_chars = 300
+extract_temperature = 0.1
+judge_temperature = 0.0
+judge_batch_size = 10
+useful_threshold = 4
+pace_seconds = 15
+precision_target = 0.8
+min_labels = 30
+label_sample = 60

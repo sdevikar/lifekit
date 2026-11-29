@@ -118,18 +118,24 @@ CREATE TABLE IF NOT EXISTS comments (
 CREATE TABLE IF NOT EXISTS items (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     book_id TEXT NOT NULL REFERENCES books(id),
-    section_idx INTEGER,
+    run_id INTEGER NOT NULL REFERENCES runs(id),
+    section_idx INTEGER NOT NULL,
+    passage_id TEXT REFERENCES passages(id),
+    position INTEGER NOT NULL,
     kind TEXT NOT NULL,
+    card_type TEXT NOT NULL,
     stance TEXT NOT NULL,
     title TEXT NOT NULL,
     quote TEXT NOT NULL,
-    passage_id TEXT,
-    content TEXT,
-    status TEXT NOT NULL DEFAULT 'candidate',
+    content TEXT NOT NULL,
+    status TEXT NOT NULL CHECK(status IN ('kept','merged','rejected_invalid','rejected_ungrounded','rejected_not_useful')),
+    merged_into INTEGER REFERENCES items(id),
     reason TEXT,
-    run_id INTEGER REFERENCES runs(id),
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    useful_rating INTEGER,
+    fail_codes TEXT,
+    item_key TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS items_book_status ON items(book_id, status);
 
 CREATE TABLE IF NOT EXISTS runs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
