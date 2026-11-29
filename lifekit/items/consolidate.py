@@ -129,12 +129,6 @@ def consolidate_book(provider, model, temperature, items: list[dict]) -> list[di
             for it in chunk:
                 it["_n"] = it.get("_n_book")
                 it.pop("_n_book", None)
-        # map back
-        # apply using sequential numbers by temporarily setting _n
-        for it in group_items:
-            it["_n_seq"] = renum.get(it["_n"], it["_n"])
-        # apply with seq key
-        _apply_groups_seq(group_items, groups)
     return items
 
 
