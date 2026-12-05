@@ -25,7 +25,7 @@ from lifekit.llm import LLMProvider, get_provider, resolve_config
 from lifekit.llm.ollama_provider import OllamaProvider
 from lifekit.store.chapter_splitter import Chapter
 
-DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL", "qwen3.6:latest")
+DEFAULT_MODEL = os.environ.get("OLLAMA_MODEL", "qwen4:35b-a3b")
 TEMPERATURE = 0.1
 MAX_ATTEMPTS = 3
 
@@ -133,7 +133,7 @@ def extract_chapter(
             the dev-eval shim.
         provider: A ``lifekit.llm`` provider; resolved from config when omitted.
         model: Model tag; defaults resolve via ``resolve_config``
-            (CLI > env > config file > ``qwen3.6:latest``).
+            (CLI > env > config file > ``qwen4:35b-a3b``).
         temperature: Sampling temperature (default 0.1).
         max_attempts: Retries on Pydantic validation failure.
     """

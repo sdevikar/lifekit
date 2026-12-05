@@ -167,14 +167,13 @@ silently — a fixed item keeps its row and gets a date.
      retrieval now falls back to the `chapters` text.
   4. Proxy timeout — Next.js's rewrite proxy defaulted to 30 s; set
      `experimental.proxyTimeout` in `frontend/next.config.ts`.
-- **D9 — Default model slug is still wrong — MEDIUM — OPEN.**
-  `DEFAULT_OLLAMA_MODEL` remains `qwen3.6:latest`, a tag that does not exist
-  anywhere; `.env.example` says `qwen3.8:27b-q8_0` (the model actually used for
-  the eval), and `ASSUMPTIONS.md` A5/A21 repeat `qwen3.6:latest`. Left unchanged
-  because the right default is a product decision (which model, which machine,
-  which hardware budget) and `tests/test_llm_config.py` pins the current value.
-  Ref: `lifekit/llm/config.py` line 26. Suggested disposition: pick the default,
-  update `test_defaults_ollama` and A5/A21 in the same commit.
+- **D9 — Default model slug is still wrong — MEDIUM — FIXED 2026-12-04.**
+  `DEFAULT_OLLAMA_MODEL` was `qwen3.6:latest`, a tag that does not exist
+  anywhere; `.env.example` said `qwen3.8:27b-q8_0` (the model used for the
+  2026-09-17 eval), and `ASSUMPTIONS.md` A5/A21 repeated `qwen3.6:latest`.
+  Fixed: the user picked `qwen4:35b-a3b` as the local default; `config.py`
+  (plus the live defaults in `extractor.py`, `judge.py`, `forge_plan.py`),
+  `.env.example`, the LLM tests, and A5/A21/A22 updated in the same commit.
 - **D10 — `book_chunks_fts` DELETE trigger is malformed — LOW — OPEN (blocked).**
   `book_chunks_ad` inserts `('delete', old.id)` into a three-column FTS5 delete,
   supplying only two values, so every `DELETE FROM book_chunks` raises

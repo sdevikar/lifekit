@@ -19,7 +19,7 @@ traceability.
 | A2 | Text-layer PDFs only; scanned/image PDFs refused with a clear error, never silently ingested. | locked |
 | A3 | PDFs are well-formed with an embedded TOC; splitter reads TOC first, heuristics only as fallback. Pathological PDFs out of scope. | locked |
 | A4 | English-language self-help books. | locked |
-| A5 | Single user, local machine, Ollama running (`qwen3.6:latest` or configured model). | locked |
+| A5 | Single user, local machine, Ollama running (`qwen4:35b-a3b` or configured model). | locked |
 | A6 | Books are chapter-detectable; fixed-size sections as fallback. | locked |
 | A7 | Extraction need not be perfect — misses fine; systemic failures flagged, not silently shipped. | locked |
 
@@ -44,14 +44,14 @@ traceability.
 | A18 | Oversized chapters (>48k chars) split via Chonkie `RecursiveChunker` into per-section extractions, concatenated. Dev eval uses smaller thresholds (16k/12k) to fit 7GB RAM; product defaults unchanged. | active | If section-boundary exercises are missed/duplicated in recall, add overlap or raise thresholds. |
 | A19 | `extract_chapter` backfills missing `chapter_title` from the known `Chapter.title` instead of failing/retriing when the model omits it (observed on front matter). Strict Pydantic schema unchanged for model output. | active | If backfill masks real model confusion, remove it and require the field. |
 | A20 | Full-book extraction recall eval runs on the user's local dev setup with their own model. | retired 2026-09-17 | Eval ran 2026-09-17 on home Ollama (`qwen3.8:27b-q8_0`): 17/17 chapters, recall 19/20 (95%), conditional pass. Results in `../../evals/step2-recall-qwen3.8-27b-q8_0/`. |
-| A22 | Long-running model evals run against the user's home workstation Ollama (`qwen3.8:27b-q8_0`) over Tailscale — the VM runs only the eval harness; no model runs here (directed 2026-09-17). Sectioned extraction (4000/3000-char sections) is required over the tunnel because full-chapter requests time out; socket timeout 600 s, per-request deadline 900 s; sequential chapters with 15 s pacing (user's home GPU). | active | If evals need parallelism or a different model, revisit with the user. |
+| A22 | Long-running model evals run against the user's home workstation Ollama (`qwen4:35b-a3b`) over Tailscale — the VM runs only the eval harness; no model runs here (directed 2026-09-17). Sectioned extraction (4000/3000-char sections) is required over the tunnel because full-chapter requests time out; socket timeout 600 s, per-request deadline 900 s; sequential chapters with 15 s pacing (user's home GPU). | active | If evals need parallelism or a different model, revisit with the user. |
 | A23 | `validate_quotes` uses exact-substring comparison; the 2026-09-17 eval proved this false-fails ~90% of genuine quotes (10% exact vs 56% whitespace-normalized grounding). Whitespace normalization before comparison is a required fix, not optional polish. | active | Fix proposal: `../../openspec/archives/step-4-quote-whitespace-normalization/`. |
 
 ## Infra — LLM provider config (`../../openspec/archives/llm-provider-config/`)
 
 | ID | Assumption | Status | Revisit trigger |
 |----|------------|--------|-----------------|
-| A21 | Model backend is pluggable via `lifekit.llm` (provider protocol: Ollama default, OpenRouter via `OPENROUTER_API_KEY` env only). Config resolution: CLI flags > env vars (`LIFEKIT_PROVIDER`/`LIFEKIT_MODEL`, legacy `OLLAMA_MODEL`) > `~/.lifekit/config.json` (provider/model only, never keys) > defaults (`ollama`/`qwen3.6:latest`; OpenRouter requires an explicit model). No new dependencies (OpenRouter via stdlib urllib). | active | If more providers (Anthropic, Gemini) are wanted, add them behind the same protocol. |
+| A21 | Model backend is pluggable via `lifekit.llm` (provider protocol: Ollama default, OpenRouter via `OPENROUTER_API_KEY` env only). Config resolution: CLI flags > env vars (`LIFEKIT_PROVIDER`/`LIFEKIT_MODEL`, legacy `OLLAMA_MODEL`) > `~/.lifekit/config.json` (provider/model only, never keys) > defaults (`ollama`/`qwen4:35b-a3b`; OpenRouter requires an explicit model). No new dependencies (OpenRouter via stdlib urllib). | active | If more providers (Anthropic, Gemini) are wanted, add them behind the same protocol. |
 
 ## UI — feed + conversations (approved 2026-09-21, shipped 2026-09-24)
 

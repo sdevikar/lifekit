@@ -29,7 +29,7 @@ def test_ollama_provider_passes_schema_and_temperature():
     provider = OllamaProvider(client=client)
     schema = {"type": "object", "properties": {}}
     out = provider.chat_json_schema(
-        model="qwen3.6:latest",
+        model="qwen4:35b-a3b",
         messages=[{"role": "user", "content": "hi"}],
         json_schema=schema,
         temperature=0.1,
@@ -38,7 +38,7 @@ def test_ollama_provider_passes_schema_and_temperature():
     call = client.calls[0]
     assert call["format"] == schema
     assert call["options"] == {"temperature": 0.1}
-    assert call["model"] == "qwen3.6:latest"
+    assert call["model"] == "qwen4:35b-a3b"
 
 
 class FakeResponse:

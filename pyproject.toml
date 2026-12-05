@@ -9,7 +9,7 @@ description = "An active AI thought partner that bridges consuming knowledge and
 requires-python = ">=3.10"  # fsrs>=6.0 needs 3.10+
 dependencies = [
     "pydantic>=2.0",
-    "ollama>=0.1.0",  # for local model calls (qwen3.6:latest)
+    "ollama>=0.1.0",  # for local model calls (qwen4:35b-a3b)
     "PyMuPDF>=1.24",  # TOC-first chapter splitting
     "chonkie>=0.1.0",  # RecursiveChunker for long-chapter sectioning
     "fsrs>=6.0",  # open-source FSRS spaced repetition (Step 7)

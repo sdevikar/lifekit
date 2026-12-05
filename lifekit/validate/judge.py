@@ -28,7 +28,7 @@ def sample_for_judge(exercise_ids: list[int], pct: float = 0.10, seed: int = 42)
     return sorted(rng.sample(exercise_ids, min(n, len(exercise_ids))))
 
 
-def judge_exercise(exercise: dict, chapter_text: str, client=None, model: str = "qwen3.6:latest") -> dict:
+def judge_exercise(exercise: dict, chapter_text: str, client=None, model: str = "qwen4:35b-a3b") -> dict:
     """Ask the model to rate grounding. Returns {score, rationale}."""
     if client is None:
         return {"score": None, "rationale": "no client; skipped"}

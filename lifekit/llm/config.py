@@ -8,7 +8,7 @@ Resolution order (highest precedence first):
    for the OpenRouter provider)
 3. Config file ``~/.lifekit/config.json`` (keys: ``provider``, ``model``).
    Never stores API keys.
-4. Defaults: ``ollama`` / ``qwen3.6:latest``.
+4. Defaults: ``ollama`` / ``qwen4:35b-a3b``.
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ CONFIG_PATH = Path.home() / ".lifekit" / "config.json"
 SUPPORTED_PROVIDERS = ("ollama", "openrouter")
 
 DEFAULT_PROVIDER = "ollama"
-DEFAULT_OLLAMA_MODEL = "qwen3.6:latest"
+DEFAULT_OLLAMA_MODEL = "qwen4:35b-a3b"
 
 KEY_LIKE_NAMES = ("key", "api_key", "apikey", "token", "secret", "password")
 

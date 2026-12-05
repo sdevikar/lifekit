@@ -30,7 +30,7 @@ def _write_config(tmp_path, **kwargs):
 def test_defaults_ollama(clean_env):
     cfg = resolve_config()
     assert cfg.provider == "ollama"
-    assert cfg.model == "qwen3.6:latest"
+    assert cfg.model == "qwen4:35b-a3b"
     assert cfg.provider_source == "default"
     assert cfg.model_source == "default"
 

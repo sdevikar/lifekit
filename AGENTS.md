@@ -67,7 +67,7 @@ Package manager is `uv` (`uv.lock`).
 - **No conftest.py.** Tests skip gracefully when fixtures are absent.
 - **Zero tests hit a real LLM** — all model calls are stubbed/mocked. The
   suite proves the pipeline is *plumbed*, not that it *extracts*. The real-
-  model eval (`qwen3.8:27b-q8_0` on home Ollama, ≥90% recall) is the quality
+  model eval (`qwen4:35b-a3b` on home Ollama, ≥90% recall) is the quality
   gate (results in `evals/`).
 - **Lint:** `make lint` runs `py_compile` over `lifekit/**/*.py`. There is
   **no ruff/black/typecheck** configured — don't invent them.

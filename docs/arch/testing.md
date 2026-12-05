@@ -1,7 +1,7 @@
 # Test map
 
 How the test suite maps onto the code. The suite proves the pipeline is
-*plumbed*, not that it *extracts* — the real-model eval (`qwen3.8:27b-q8_0` on
+*plumbed*, not that it *extracts* — the real-model eval (`qwen4:35b-a3b` on
 home Ollama, ≥90% recall) is the quality gate (results in `evals/`).
 
 146 test functions (2026-11-29), 1 pre-existing failure (`test_split_dyl_pdf`, hardcoded VM path —
