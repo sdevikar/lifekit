@@ -62,20 +62,18 @@ def extract_window(provider, model, temperature, book_title, chapter_title, wind
             f"Passages:\n{text}")
     messages = [{"role": "system", "content": EXTRACT_SYSTEM},
                 {"role": "user", "content": user}]
-    try:
-        raw = provider.chat_json_schema(model=model, messages=messages,
-                                         json_schema=EXTRACT_SCHEMA, temperature=temperature)
-    except Exception:
-        return []
-    if not raw or not raw.strip():
-        return []
-    try:
-        data = json.loads(raw)
-    except Exception:
-        return []
-    if not isinstance(data, dict):
-        return []
-    return data.get("items", []) or []
+    for attempt in range(3):
+        try:
+            raw = provider.chat_json_schema(model=model, messages=messages,
+                                             json_schema=EXTRACT_SCHEMA, temperature=temperature)
+            data = json.loads(raw) if raw and raw.strip() else None
+        except Exception:
+            data = None
+        if isinstance(data, dict):
+            return data.get("items", []) or []
+        if attempt < 2:
+            time.sleep(0)
+    return []
 
 
 def validate_candidate(cand: dict) -> tuple[str, list[str]]:

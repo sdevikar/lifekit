@@ -50,6 +50,9 @@ Use the `skill` tool when a task matches. The ones that matter here:
 | Plan forge | `python -m lifekit.plan_forge.forge --intent "..."` | Or `make forge INTENT="..."`. |
 | Init DB | `python -m lifekit.db.schema` or `init_db()` | `~/.lifekit/lifekit.db` (`$LIFEKIT_DB`). Idempotent + migrates. |
 | LLM provider config | `lifekit config` | Ollama default + OpenRouter. Never stores keys. Order: CLI > env > `~/.lifekit/config.json` > defaults. |
+| Items stage | `lifekit ingest --book <id> --from items` | Runs typed extraction (windows, consolidation, judge) on body sections. Long run; uses home Ollama over Tailscale. |
+| Usefulness eval | `lifekit eval usefulness label <book_id>` | Label sampled items y/n/s/q. Saves to `evals/usefulness/<book_id>/labels.jsonl`. |
+| Usefulness report | `lifekit eval usefulness report <book_id>` | Writes precision/recall to `evals/usefulness/<book_id>/report.md`. Exits 1 on FAIL (precision < 0.8 or < 30 labels). |
 | Tests | `uv run pytest tests/ -v` | Or `make test`. 1 known failure (`test_split_dyl_pdf`). See Verification. |
 
 **Python entrypoint:** `lifekit = lifekit.__main__:main` (subcommands `ui`,

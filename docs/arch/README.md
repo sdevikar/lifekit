@@ -134,3 +134,33 @@ Design rules the wiring enforces:
   FSRS engine decides that, from recorded signals.
 - **Signals, not grades.** "Still with me" and completions flow into the
   store as plain facts; no probabilities or mastery states ever reach the UI.
+
+## D1: Item-extraction pipeline (slice 3)
+
+```mermaid
+flowchart TD
+  S[body sections] --> W[windows<br/>passage-aligned, 1-passage overlap]
+  W --> X[extract call per window]
+  X --> V{content valid?<br/>activity has author_instructs?}
+  V -- no --> RI[rejected_invalid]
+  V -- yes --> G{quote in window?}
+  G -- no --> RU[rejected_ungrounded]
+  G -- yes --> A[anchor to passage]
+  A --> C1[consolidate per chapter]
+  C1 --> C2[consolidate per card type, whole book]
+  C2 --> J[judge in batches of 10]
+  J -- rating < 4 --> RN[rejected_not_useful]
+  J -- rating ≥ 4 --> K[kept → card generation]
+```
+
+### Item statuses
+
+| Status | Meaning |
+|--------|---------|
+| `kept` | Passed all gates; eligible for card generation. |
+| `merged` | Duplicate of a `kept` item; points to it via `merged_into`. |
+| `rejected_invalid` | Content validation failed (missing fields, wrong cadence, anecdote as activity). |
+| `rejected_ungrounded` | Quote not found in the window text after normalization. |
+| `rejected_not_useful` | Judge rating below threshold (default 4); fail codes: `generic`, `meta`, `story`, `fragment`. |
+
+These statuses are stored in the `items` table. The judge ratings (`useful_rating`, `fail_codes`, `reason`) are internal pipeline data and never reach the UI.

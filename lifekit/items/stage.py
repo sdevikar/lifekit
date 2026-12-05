@@ -17,6 +17,22 @@ from lifekit.items.prompts import prompt_hash
 from lifekit.llm import get_provider, resolve_config
 
 
+_STATUS_LABELS = {
+    "kept": "kept",
+    "merged": "merged",
+    "rejected_not_useful": "not useful",
+    "rejected_ungrounded": "ungrounded",
+    "rejected_invalid": "invalid",
+}
+
+
+def summary_line(stats):
+    status = stats["status"]
+    parts = [f"{label} {status[key]}" for key, label in _STATUS_LABELS.items() if status.get(key)]
+    types = " · ".join(f"{ct} {n}" for ct, n in sorted(stats["card_type"].items()))
+    return f"items: {' · '.join(parts)} | {types} | model calls {stats['model_calls']}"
+
+
 def run_items_stage(db_path, book_id, run_id=None, provider=None, model=None):
     cfg = load_items_config()
     if provider is None:
@@ -123,13 +139,23 @@ def run_items_stage(db_path, book_id, run_id=None, provider=None, model=None):
                     if pace:
                         time.sleep(0)
                     section_items.append(item)
-                all_items.extend(section_items)
             # per-chapter consolidation
             consolidate_chapter(provider, model, cfg["extract_temperature"], section_items)
             # position assignment
             for it in section_items:
                 position_counter += 1
                 it["position"] = sec_idx * 1_000_000 + position_counter * 1000
+            all_items.extend(section_items)
+        # deterministic exact-key guard: first kept item wins, later copies merge
+        seen_keys = set()
+        for it in all_items:
+            if it["status"] != "kept":
+                continue
+            if it["item_key"] in seen_keys:
+                it["status"] = "merged"
+                it["merged_into_key"] = it["item_key"]
+            else:
+                seen_keys.add(it["item_key"])
         # book-level consolidation per card type
         consolidate_book(provider, model, cfg["extract_temperature"], all_items)
         # judge
@@ -146,9 +172,24 @@ def run_items_stage(db_path, book_id, run_id=None, provider=None, model=None):
                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (it["book_id"], it["run_id"], it["section_idx"], it["passage_id"], it["position"],
                  it["kind"], it["card_type"], it["stance"], it["title"], it["quote"], it["content"],
-                 it["status"], it.get("merged_into"), it.get("reason"),
+                 it["status"], None, it.get("reason"),
                  it.get("useful_rating"), json.dumps(it.get("fail_codes")) if it.get("fail_codes") is not None else None,
                  it["item_key"]),
+            )
+        # rows have ids only now; link merged items to the kept row they point at
+        linked = set()
+        for it in all_items:
+            target = it.get("merged_into_key") if it["status"] == "merged" else None
+            if not target or it["item_key"] in linked:
+                continue
+            linked.add(it["item_key"])
+            conn.execute(
+                """UPDATE items SET merged_into = (
+                     SELECT id FROM items
+                     WHERE book_id = ? AND run_id = ? AND item_key = ? AND status = 'kept'
+                     ORDER BY id LIMIT 1)
+                   WHERE book_id = ? AND run_id = ? AND item_key = ? AND status = 'merged'""",
+                (book_id, run_id, target, book_id, run_id, it["item_key"]),
             )
         conn.commit()
         # stats
@@ -163,6 +204,7 @@ def run_items_stage(db_path, book_id, run_id=None, provider=None, model=None):
                   ("ok", json.dumps(stats), run_id))
         c.commit()
         c.close()
+        print(summary_line(stats))
         return run_id
     except Exception as e:
         conn.rollback()

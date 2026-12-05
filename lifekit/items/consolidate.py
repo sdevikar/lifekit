@@ -74,7 +74,7 @@ def apply_groups(items: list[dict], groups: list[dict]) -> list[dict]:
             if it is None:
                 continue
             it["status"] = "merged"
-            it["merged_into"] = kept_item.get("id")
+            it["merged_into_key"] = kept_item.get("item_key")
             used.add(n)
         used.add(keep)
 

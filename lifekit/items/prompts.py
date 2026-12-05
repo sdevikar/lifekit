@@ -14,16 +14,19 @@ Each ItemCandidate has:
 - title: short title
 - quote: verbatim sentence(s) from the text, <= 300 chars
 - summary: plain words a fresh reader understands
-- content fields (optional, fill those matching the kind):
-  - body, why_it_matters (insight)
-  - purpose, steps (practice)
-  - behavior, cadence (daily/weekly), how_to_start (habit)
-  - prompt, followups (reflect)
-  - (question is derived later, not extracted)
+
+Required content fields per kind (the validator rejects a row missing these):
+| kind(s)                    | required content fields                          |
+|----------------------------|---------------------------------------------------|
+| idea, rule, pitfall, term  | body (at most 80 words), why_it_matters          |
+| exercise, template          | purpose, steps (1-12 items)                       |
+| habit                      | behavior, cadence (exactly "daily" or "weekly"), how_to_start |
+| prompt                     | prompt                                             |
+| question                   | question, author_answer (derived later, not extracted) |
 
 Rules:
 - Extract an activity kind (exercise, habit, prompt, template) ONLY when the author tells the reader to do it. Stories, case studies, examples of what other people did are NOT activities.
-- habit means the author says to repeat it (daily, each week, every time X).
+- habit means the author says to repeat it (daily, each week, every time X). Cadence must be exactly "daily" or "weekly".
 - template means the author gives a form, scale, or set of fields to fill in. Write its goal as purpose and each field as one step.
 - Do not extract statements about the book itself ("in this chapter...").
 - Quote a verbatim sentence or two that best grounds the item.
