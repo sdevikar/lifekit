@@ -50,11 +50,18 @@ escapes, as the syntax needs.
 | reflect | `SourceLabel`, `TextContent(prompt, "large")`, one `TextContent` per follow-up, `Quote` |
 | question | `SourceLabel`, `TextContent(question, "large")`, `AuthorAnswer(author_answer, quote, locator)` |
 
+Every `SourceLabel` names the book title and a locator such as
+"Chapter 2 · Building a Compass". Both come from the card row's `book_id`
+(→ `books.title`) and `section_idx` (→ `sections.title`), not from the card
+content, so a title change does not regenerate cards. The same fields form the
+card's structured source block for the feed and coach context; nothing parses
+them back out of `card_ui`.
+
 Example output for a practice card:
 
 ```text
 root = FeedCard("practice", [src, title, purpose, steps, quote])
-src = SourceLabel("From the book", "Chapter 2 · Building a Compass")
+src = SourceLabel("Designing Your Life", "Chapter 2 · Building a Compass")
 title = TextContent("Write your Workview", "large-heavy")
 purpose = TextContent("Know what work means to you.")
 steps = Steps(["Set a 30-minute timer.", "Write about 250 words on why you work."])

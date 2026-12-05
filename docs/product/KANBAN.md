@@ -28,35 +28,34 @@ date in [`openspec/archives/README.md`](../../openspec/archives/README.md).
 ## Current state
 
 Stage **v1** (`ROADMAP.md`): one book as a feed of cards, with a comment
-thread under each card, coach replies, and reactions. The table below shows
-what exists today, before any v1 slice lands. The feed is not useful yet: it
-shows the same front-matter ideas every day, 875 ideas is too many, and the
-exercises contain duplicates (see the v1 problem statement under Upcoming).
-The State column names the slice that removes or replaces a row.
+thread under each card, coach replies, and reactions. Slices 0–2 have landed
+and slice 3's implementation is on `roadmap-v1`; the feed still renders the old
+briefing until slice 5. The State column names the slice that removes or
+replaces a row.
 
 | Area | State |
 |------|-------|
-| Book pipeline (splitter → extraction → reduce → validation) | ✅ Shipped. Slices 2–4 replace it with `structure → items → cards`. |
+| Book pipeline (splitter → extraction → reduce → validation) | ✅ Shipped. Slice 2 (`structure`) and slice 3 (`items`) are done; slice 4 (`cards`) replaces the last old stage. |
 | Coach tools (`list` / `get` / `log completion` / `next` + search, due, ideas, progress) | ✅ Shipped in `lifekit/coach.py` and registered as MCP tools in `lifekit/mcp/server.py` |
 | Multi-book registry | ✅ Shipped |
 | FSRS scheduling | ✅ Shipped |
 | LLM provider config (Ollama default + OpenRouter, `lifekit config` CLI) | ✅ Shipped |
-| Feed API (`lifekit.serve.server`, Flask, localhost `:8765`) | ✅ Shipped — briefing, completions, idea-signals, conversations CRUD, grounded chat. Slice 0 removes the conversation routes; slice 5 replaces the briefing with `/api/feed`. |
+| Feed API (`lifekit.serve.server`, Flask, localhost `:8765`) | ✅ Shipped — briefing, completions, idea-signals. Slice 0 removed the conversation routes; slice 5 replaces the briefing with `/api/feed`. |
 | Feed UI (Next.js, `frontend/`) | ✅ Shipped — briefing cards + conversation view, `/api/*` rewrites, `experimental.proxyTimeout` raised for slow local models. Slice 5 replaces the briefing cards. |
 | Dark theme | ✅ Shipped 2026-09-29 — `light-dark()` tokens, `ThemeToggle`, pre-paint script |
-| Sidebar, chat, and journal placeholder | ✅ Shipped 2026-09-30 to 2026-11-22 (Done lists each one). Slice 0 removes the sidebar, `/chat`, `/c/<id>`, and `/journal`. Slice 6 brings the coach back as card comments. |
+| Sidebar, chat, and journal placeholder | ✅ Removed 2026-11-27 by slice 0 `feed-only-ui` (archived). Slice 6 brings the coach back as card comments. |
 | UI design language overhaul | ✅ Shipped 2026-09-30 — every component on the `--lk-*` tokens, no colour literals. `DESIGN.md` now holds the rules. |
-| Settings tab | 📋 Placeholder — gear row opens a "Coming soon." page. Slice 0 removes it with the sidebar. |
+| Settings tab | ✅ Removed with the sidebar in slice 0. |
 | `lifekit ui` serve command | ✅ Shipped — boots feed API + Next.js production, localhost only; always rebuilds the frontend |
 | Full-book extraction eval (20-exercise ground truth) | ✅ Done — `qwen3.8:27b-q8_0` on home Ollama, 17/17 chapters, recall 19/20 (95%), conditional pass; `evals/step2-recall-qwen3.8-27b-q8_0/` |
-| DYL product ingest (dogfood data) | ✅ Done — book `dyl`: 144 exercises, 875 key ideas, 142/144 grounded, 0 hallucinations |
+| DYL product ingest (dogfood data) | ✅ Done — old PoC: 144 exercises, 875 key ideas, 142/144 grounded. The v1 items run (`qwen3.8:27b-q4_K_M`) produced 3,852 candidate rows / 547 kept; eval pending (D11, D12). |
 | Phone access (workstation) | 📋 Updating — `uv sync`, copy `dogfood/lifekit.db` → `~/.lifekit/lifekit.db`, then `lifekit ui`; phone opens the workstation's tailnet IP on port **3783** |
-| Test suite | ✅ 123 test functions (2026-11-27), 1 known fail (`test_split_dyl_pdf`, P2). If imports fail, run `uv sync`. See [`../arch/testing.md`](../arch/testing.md) |
+| Test suite | ✅ 136 collected tests (2026-12-05), 1 known fail (`test_split_dyl_pdf`, P2). Run with `PYTHONPATH=. uv run pytest tests/ -q`; if imports fail, run `uv sync`. See [`../arch/testing.md`](../arch/testing.md) |
 
 ## Now / In progress
 
-Nothing is in progress. The seven v1 proposals (slices 0–6) are drafts on
-`main`. The human approves each one when they pick it up. Slice 0 comes first.
+- **`ingest-integrity`** — approved 2026-12-04 (policy A); ready to implement.
+- **`quote-grounding-citations`** — draft; deferred until after the usefulness gate.
 
 ## Upcoming
 
@@ -81,20 +80,32 @@ every comment. The reasons are in `ROADMAP.md` (D1–D15).
 Build order. Each slice can be tested on its own. Each proposal has an "After this slice"
 section that says what works and what is not there yet:
 
+Slices 0–3 are done or in progress; 4–6 remain.
+
 | # | Slice | Proposal | Depends on | Status |
 |---|-------|----------|------------|--------|
-| 0 | Feed-only UI: remove the sidebar, the chat pages, the journal page, and the free-chat API | `feed-only-ui/` | — | Draft (do first) |
-| 1 | Card types: five types, their fields, the comment hint and coach instruction per type | `card-types-v1/` | — | Draft |
-| 2 | Book model: PDF and EPUB become sections (front, body, back) and passages with offsets; `lifekit ingest` | `book-model-v1/` | — | Draft |
-| 3 | Item extraction: typed items with stance, per-chapter consolidation, passage anchors, usefulness check, golden set | `item-extraction-v2/` | 1, 2 | In progress (impl + tests done; real eval pending) |
 | 4 | Card generation: one card per item; code builds the OpenUI program; stable ids; question cards | `card-generation/` | 1, 3 | Draft |
 | 5 | Feed: cards in reading order, like and dislike, start where you left off | `feed-v1/` | 0, 4 | Draft |
 | 6 | Card comments: a thread per card, a coach reply to every comment, reactions on replies | `card-comments/` | 5 | Draft |
 
-Slice 0 comes first by choice: slices 1 and 2 do not need its code, but the
-app should be feed-only before anything else lands. Slices 1 and 2 can then
-run in parallel. From slice 0
-until slice 6, the app has no way to talk to the coach.
+### v1 hardening — items and ingest
+
+Small fixes found while reviewing the slice-3 run. None requires re-extraction
+or a table rebuild; the existing `dyl` database is preserved.
+
+| Change | Covers | Status |
+|--------|--------|--------|
+| `fix-item-duplication` | One stored row per candidate; correct `merged_into`; exact-key guard | **Approved 2026-12-04** |
+| `item-extraction-prompt-alignment` | Prompt states the required content fields (`why_it_matters`, 80-word body, cadence, reflect prompt) | **Approved 2026-12-04** |
+| `ingest-integrity` | FTS delete/update triggers, safe structure re-ingest, section references | **Approved 2026-12-04** — abort by default, `--replace` to proceed |
+| `quote-grounding-citations` | Section-wide grounding; end passage and quote offsets | Draft — deferred until after the gate |
+
+Every card carries its source as structured data: `book_id` → `books.title`,
+`section_idx` → the section title, `passage_id`, and the quote. The card shows
+the book title and chapter in its `SourceLabel`, and the coach gets the same
+block as ready-made context when replying on a card. `quote-grounding-citations`
+is only needed to add *where inside the chapter* (highlight offsets), not for
+the title.
 
 ## Deferred / Future
 
@@ -174,16 +185,33 @@ silently — a fixed item keeps its row and gets a date.
   Fixed: the user picked `qwen4:35b-a3b` as the local default; `config.py`
   (plus the live defaults in `extractor.py`, `judge.py`, `forge_plan.py`),
   `.env.example`, the LLM tests, and A5/A21/A22 updated in the same commit.
-- **D10 — `book_chunks_fts` DELETE trigger is malformed — LOW — OPEN (blocked).**
-  `book_chunks_ad` inserts `('delete', old.id)` into a three-column FTS5 delete,
-  supplying only two values, so every `DELETE FROM book_chunks` raises
-  `OperationalError: 2 values for 3 columns`. The obvious fix
-  (`VALUES('delete', old.id, old.content)`) could not be verified: this
-  machine's SQLite (3.50.4 / 3.53.1) fails the FTS5 `delete` command with "SQL
-  logic error" even on a bare in-memory table. Not fixed rather than shipping an
-  unverified migration. Ref: `lifekit/db/schema.py` line 46. Suggested
-  disposition: reproduce on a normal SQLite build, then fix the trigger and add
-  a `CREATE TRIGGER IF NOT EXISTS` migration.
+- **D10 — FTS delete/update triggers use the wrong command — LOW — OPEN.**
+  `book_chunks_fts` and `passages_fts` are normal contentful FTS5 tables
+  (`fts5(text, content_rowid=id)` with no `content=`), so the `'delete'` command
+  in the `_au`/`_ad` triggers is invalid. Every `DELETE`/`UPDATE` of a chunk or
+  passage raises `SQL logic error`; this also breaks `structure.ingest()` on a
+  re-run. Root cause confirmed 2026-12-04; fix drafted in `ingest-integrity`.
+  Ref: `lifekit/db/schema.py` lines 43-50, 153-164.
+- **D11 — Items stage stores each candidate many times — HIGH — FIXED 2026-12-04.**
+  3,852 rows for 614 distinct `item_key`s; `kept` is 547 rows for 120 keys.
+  Cause: `all_items.extend(section_items)` sat inside the window loop in
+  `lifekit/items/stage.py`; `merged_into` was NULL on all 399 merged rows.
+  Fixed in `fix-item-duplication` (archived): one row per candidate, exact
+  copies and model merges both point at the kept row.
+- **D12 — Extraction prompt contradicts content validation — HIGH — FIXED 2026-12-05.**
+  2,271 of 3,852 candidates were `rejected_invalid`; 2,100 cited a missing
+  `why_it_matters`, present in only 1,078 of 3,238 insight rows. The prompt
+  called content fields optional while the card models require them. Fixed in
+  `item-extraction-prompt-alignment` (archived): one measured section dropped
+  from 59.0% to 5.5% invalid (model also changed, so not a pure prompt effect).
+- **D13 — Section references are unenforced — MEDIUM — OPEN.**
+  `(book_id, section_idx)` has no foreign key; `structure.ingest()` reassigns
+  `idx` and leaves old items, so items can point at a different section with
+  the same number. Fix drafted: `ingest-integrity`.
+- **D14 — Grounding is window-only; no citation span — LOW — OPEN.**
+  A quote spanning more than one passage across a window boundary is rejected
+  as `rejected_ungrounded`; only the first passage is stored and there are no
+  offsets. Fix drafted: `quote-grounding-citations`.
 
 ### Spec-vs-reality notes (honesty, not defects)
 
@@ -294,6 +322,10 @@ channels, and Langfuse observability were deliberately excluded.
 
 | Slice | Shipped | Notes |
 |-------|---------|-------|
+| Slice 3 — `item-extraction-v2` | 2026-12-04 | `items` table + stage; typed extraction (windows with overlap, 3-attempt retry), content validation, quote anchoring, chapter/book consolidation, usefulness judge; `lifekit eval usefulness label|report`; 33 tests in `test_items.py`. Usefulness eval pending (human labels). |
+| Slice 2 — `book-model-v1` | 2026-11-27 | `sections`, `passages`, `runs` schema; structure stage; `lifekit ingest`; `lifekit book sections` / `set-kind`. |
+| Slice 1 — `card-types-v1` | 2026-11-27 | Five card types in `card_types.toml` + loader; Pydantic content models, `spec()`, `validate_card()`. |
+| Slice 0 — `feed-only-ui` | 2026-11-27 | Feed is the only page; sidebar, chat, journal, and free-chat API removed. Archived at `../../openspec/archives/2026-11-27-feed-only-ui/`. |
 | Chat token streaming (SSE) | 2026-11-22 | Commit `072297a`. card-comments reuses the SSE events. |
 | Chat layout — DeepTutor-style single-column + sidebar Recent | 2026-10-15 | `/chat` single-column, sidebar collapsible "Recent" with recency grouping, rename/delete, "New chat"; `/chat/<id>` deep links, `/c/<id>` redirects. Fixed `TabContext` route sync. Spec archived at `../../openspec/archives/chat-layout-deeptutor-recent/`. |
 | Chat placeholder title | 2026-10-15 | Sentinel "New conversation"; replaced by the first 60 chars of the first user message (once). Spec archived at `../../openspec/archives/chat-placeholder-title/`. |
@@ -318,10 +350,15 @@ channels, and Langfuse observability were deliberately excluded.
 2. Dogfood exit check (`ROADMAP.md` → Dogfood exit check). Decide when
    card-comments (slice 6) is done, before dogfood starts. Draft: use the feed on at least 10 of 14 days; at most 20% of
    reacted cards disliked; at most 20% of coach replies disliked.
-3. Usefulness precision target for item extraction v2. Decide when you pick
-   up `item-extraction-v2`. Draft: at least 80%
-   of cards in the golden set labelled useful by the human
-   (`item-extraction-v2/`).
+3. ~~Usefulness precision target for item extraction v2~~ — decided
+   2026-11-29: at least 0.8.
+4. ~~Re-ingest policy~~ — decided 2026-12-04: abort by default when the book
+   has items; `--replace` deletes items before passages and sections in one
+   transaction. `--from items` is unaffected.
+5. Card citation. Slice 4 shows the book title and chapter from the card's
+   `book_id` / `section_idx` and includes them in the card's source block for
+   chat context. Decide whether it also shows *where inside the chapter*;
+   `quote-grounding-citations` is only needed for that.
 
 ## Locked assumptions
 

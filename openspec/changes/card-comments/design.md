@@ -94,7 +94,8 @@ sequenceDiagram
    - Never grade the user. On a question card, compare with the author's
      answer without saying right or wrong.
 3. Context block, in order:
-   - The card: type, title, content JSON, quote.
+   - The card and its source: book title, chapter title, type, title, content
+     JSON, quote.
    - The card's passage and the passages at `ord ± 1` in the same section.
      When `passage_id` no longer exists, use the quote only.
    - The top 3 `passages_fts` hits for the latest user comment, in the card's

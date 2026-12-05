@@ -33,6 +33,17 @@ answer) MUST come from the card's content.
 - **WHEN** a practice card has 4 steps in its content
 - **THEN** its program has one `Steps` component with those 4 steps in order
 
+### Requirement: Card names its source
+
+Each card's `SourceLabel` SHALL show the book title and a chapter locator
+derived from the card's `book_id` and `section_idx`. The card row MUST keep
+those fields plus `passage_id` and the quote as structured source data, so the
+feed and the coach can use them without parsing `card_ui`.
+
+#### Scenario: Book and chapter on the card
+- **WHEN** a card belongs to *Designing Your Life* and section index 2
+- **THEN** its source label shows the book title and the section title
+
 ### Requirement: Programs parse
 
 Every program a layout can produce SHALL parse with the OpenUI parser against

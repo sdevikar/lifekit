@@ -72,9 +72,10 @@ a reply that fits the comment and MUST forbid grading the user.
 
 ### Requirement: Grounding
 
-The prompt SHALL use the card's own book. It MUST hold the card's content and
-quote, the card's passage and its neighbors, and up to 3 `passages_fts` hits
-for the comment. The context block MUST stay within 6,000 characters.
+The prompt SHALL use the card's own book. It MUST hold the book title, the
+chapter title, the card's content and quote, the card's passage and its
+neighbors, and up to 3 `passages_fts` hits for the comment. The context block
+MUST stay within 6,000 characters.
 
 #### Scenario: Grounded in the card's book
 - **WHEN** the server runs with a pinned book `dyl` and the user comments on a card from book `atomic`
