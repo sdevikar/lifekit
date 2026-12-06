@@ -64,7 +64,7 @@ def main() -> int:
     if cmd == "ingest":
         from lifekit.ingest import main as run_ingest
         sys.argv = ["lifekit ingest"] + args[1:]
-        return run_ingest() or 0
+        return run_ingest()
 
     if cmd == "book":
         sub = args[1] if len(args) > 1 else ""

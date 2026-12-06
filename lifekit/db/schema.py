@@ -36,19 +36,6 @@ CREATE VIRTUAL TABLE IF NOT EXISTS book_chunks_fts USING fts5(
     content_rowid=id
 );
 
-CREATE TRIGGER IF NOT EXISTS book_chunks_ai AFTER INSERT ON book_chunks BEGIN
-    INSERT INTO book_chunks_fts(rowid, content) VALUES (new.id, new.content);
-END;
-
-CREATE TRIGGER IF NOT EXISTS book_chunks_au AFTER UPDATE ON book_chunks BEGIN
-    INSERT INTO book_chunks_fts(book_chunks_fts, rowid, content) VALUES('delete', old.id);
-    INSERT INTO book_chunks_fts(rowid, content) VALUES (new.id, new.content);
-END;
-
-CREATE TRIGGER IF NOT EXISTS book_chunks_ad AFTER DELETE ON book_chunks BEGIN
-    INSERT INTO book_chunks_fts(book_chunks_fts, rowid, content) VALUES('delete', old.id);
-END;
-
 CREATE TABLE IF NOT EXISTS chapters (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     book_id TEXT NOT NULL,
@@ -149,19 +136,6 @@ CREATE TABLE IF NOT EXISTS runs (
     started_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     finished_at TIMESTAMP
 );
-
-CREATE TRIGGER IF NOT EXISTS passages_ai AFTER INSERT ON passages BEGIN
-    INSERT INTO passages_fts(rowid, text) VALUES (new.rowid, new.text);
-END;
-
-CREATE TRIGGER IF NOT EXISTS passages_ad AFTER DELETE ON passages BEGIN
-    INSERT INTO passages_fts(passages_fts, rowid, text) VALUES('delete', old.rowid, old.text);
-END;
-
-CREATE TRIGGER IF NOT EXISTS passages_au AFTER UPDATE ON passages BEGIN
-    INSERT INTO passages_fts(passages_fts, rowid, text) VALUES('delete', old.rowid, old.text);
-    INSERT INTO passages_fts(rowid, text) VALUES (new.rowid, new.text);
-END;
 
 CREATE TABLE IF NOT EXISTS plans (
     id TEXT PRIMARY KEY,
@@ -297,6 +271,56 @@ END;
 """
 
 
+# Dropped and recreated on every init_db(), so existing databases get the fix.
+TRIGGERS = """
+DROP TRIGGER IF EXISTS book_chunks_ai;
+DROP TRIGGER IF EXISTS book_chunks_au;
+DROP TRIGGER IF EXISTS book_chunks_ad;
+CREATE TRIGGER book_chunks_ai AFTER INSERT ON book_chunks BEGIN
+    INSERT INTO book_chunks_fts(rowid, content) VALUES (new.rowid, new.content);
+END;
+CREATE TRIGGER book_chunks_au AFTER UPDATE ON book_chunks BEGIN
+    DELETE FROM book_chunks_fts WHERE rowid = old.rowid;
+    INSERT INTO book_chunks_fts(rowid, content) VALUES (new.rowid, new.content);
+END;
+CREATE TRIGGER book_chunks_ad AFTER DELETE ON book_chunks BEGIN
+    DELETE FROM book_chunks_fts WHERE rowid = old.rowid;
+END;
+
+DROP TRIGGER IF EXISTS passages_ai;
+DROP TRIGGER IF EXISTS passages_au;
+DROP TRIGGER IF EXISTS passages_ad;
+CREATE TRIGGER passages_ai AFTER INSERT ON passages BEGIN
+    INSERT INTO passages_fts(rowid, text) VALUES (new.rowid, new.text);
+END;
+CREATE TRIGGER passages_au AFTER UPDATE ON passages BEGIN
+    DELETE FROM passages_fts WHERE rowid = old.rowid;
+    INSERT INTO passages_fts(rowid, text) VALUES (new.rowid, new.text);
+END;
+CREATE TRIGGER passages_ad AFTER DELETE ON passages BEGIN
+    DELETE FROM passages_fts WHERE rowid = old.rowid;
+END;
+
+DROP TRIGGER IF EXISTS passages_section_fk;
+CREATE TRIGGER passages_section_fk BEFORE INSERT ON passages
+WHEN NOT EXISTS (
+    SELECT 1 FROM sections WHERE book_id = new.book_id AND idx = new.section_idx
+)
+BEGIN
+    SELECT RAISE(ABORT, 'passages: no section for (book_id, section_idx)');
+END;
+
+DROP TRIGGER IF EXISTS items_section_fk;
+CREATE TRIGGER items_section_fk BEFORE INSERT ON items
+WHEN NOT EXISTS (
+    SELECT 1 FROM sections WHERE book_id = new.book_id AND idx = new.section_idx
+)
+BEGIN
+    SELECT RAISE(ABORT, 'items: no section for (book_id, section_idx)');
+END;
+"""
+
+
 def init_db(db_path: str | Path | None = None) -> sqlite3.Connection:
     """Create database and apply schema. Idempotent — safe to call multiple times."""
     if db_path is None:
@@ -309,6 +333,7 @@ def init_db(db_path: str | Path | None = None) -> sqlite3.Connection:
     conn = sqlite3.connect(str(db_path))
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(SCHEMA)
+    conn.executescript(TRIGGERS)
     _migrate_validation_log_nullable_passed(conn)
     conn.commit()
     return conn

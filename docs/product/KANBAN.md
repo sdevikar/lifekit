@@ -50,11 +50,11 @@ replaces a row.
 | Full-book extraction eval (20-exercise ground truth) | ✅ Done — `qwen3.8:27b-q8_0` on home Ollama, 17/17 chapters, recall 19/20 (95%), conditional pass; `evals/step2-recall-qwen3.8-27b-q8_0/` |
 | DYL product ingest (dogfood data) | ✅ Done — old PoC: 144 exercises, 875 key ideas, 142/144 grounded. The v1 items run (`qwen3.8:27b-q4_K_M`) produced 3,852 candidate rows / 547 kept; eval pending (D11, D12). |
 | Phone access (workstation) | 📋 Updating — `uv sync`, copy `dogfood/lifekit.db` → `~/.lifekit/lifekit.db`, then `lifekit ui`; phone opens the workstation's tailnet IP on port **3783** |
-| Test suite | ✅ 136 collected tests (2026-12-05), 1 known fail (`test_split_dyl_pdf`, P2). Run with `PYTHONPATH=. uv run pytest tests/ -q`; if imports fail, run `uv sync`. See [`../arch/testing.md`](../arch/testing.md) |
+| Test suite | ✅ 142 collected tests (2026-12-05), 1 known fail (`test_split_dyl_pdf`, P2). Run with `PYTHONPATH=. uv run pytest tests/ -q`; if imports fail, run `uv sync`. See [`../arch/testing.md`](../arch/testing.md) |
 
 ## Now / In progress
 
-- **`ingest-integrity`** — approved 2026-12-04 (policy A); ready to implement.
+- **`ingest-integrity`** — implemented 2026-12-05; ready to archive.
 - **`quote-grounding-citations`** — draft; deferred until after the usefulness gate.
 
 ## Upcoming
@@ -97,7 +97,7 @@ or a table rebuild; the existing `dyl` database is preserved.
 |--------|--------|--------|
 | `fix-item-duplication` | One stored row per candidate; correct `merged_into`; exact-key guard | **Approved 2026-12-04** |
 | `item-extraction-prompt-alignment` | Prompt states the required content fields (`why_it_matters`, 80-word body, cadence, reflect prompt) | **Approved 2026-12-04** |
-| `ingest-integrity` | FTS delete/update triggers, safe structure re-ingest, section references | **Approved 2026-12-04** — abort by default, `--replace` to proceed |
+| `ingest-integrity` | FTS delete/update triggers, safe structure re-ingest, section references | **Implemented 2026-12-05** — abort by default, `--replace` to proceed; pending archive |
 | `quote-grounding-citations` | Section-wide grounding; end passage and quote offsets | Draft — deferred until after the gate |
 
 Every card carries its source as structured data: `book_id` → `books.title`,
@@ -185,13 +185,13 @@ silently — a fixed item keeps its row and gets a date.
   Fixed: the user picked `qwen4:35b-a3b` as the local default; `config.py`
   (plus the live defaults in `extractor.py`, `judge.py`, `forge_plan.py`),
   `.env.example`, the LLM tests, and A5/A21/A22 updated in the same commit.
-- **D10 — FTS delete/update triggers use the wrong command — LOW — OPEN.**
+- **D10 — FTS delete/update triggers use the wrong command — LOW — FIXED 2026-12-05.**
   `book_chunks_fts` and `passages_fts` are normal contentful FTS5 tables
   (`fts5(text, content_rowid=id)` with no `content=`), so the `'delete'` command
-  in the `_au`/`_ad` triggers is invalid. Every `DELETE`/`UPDATE` of a chunk or
-  passage raises `SQL logic error`; this also breaks `structure.ingest()` on a
-  re-run. Root cause confirmed 2026-12-04; fix drafted in `ingest-integrity`.
-  Ref: `lifekit/db/schema.py` lines 43-50, 153-164.
+  in the `_au`/`_ad` triggers was invalid. Every `DELETE`/`UPDATE` of a chunk or
+  passage raised `SQL logic error`; this also broke `structure.ingest()` on a
+  re-run. Fixed in `ingest-integrity`: triggers now delete the FTS row directly
+  and are dropped/recreated by `init_db()`. Ref: `lifekit/db/schema.py`.
 - **D11 — Items stage stores each candidate many times — HIGH — FIXED 2026-12-04.**
   3,852 rows for 614 distinct `item_key`s; `kept` is 547 rows for 120 keys.
   Cause: `all_items.extend(section_items)` sat inside the window loop in
@@ -204,10 +204,13 @@ silently — a fixed item keeps its row and gets a date.
   called content fields optional while the card models require them. Fixed in
   `item-extraction-prompt-alignment` (archived): one measured section dropped
   from 59.0% to 5.5% invalid (model also changed, so not a pure prompt effect).
-- **D13 — Section references are unenforced — MEDIUM — OPEN.**
-  `(book_id, section_idx)` has no foreign key; `structure.ingest()` reassigns
-  `idx` and leaves old items, so items can point at a different section with
-  the same number. Fix drafted: `ingest-integrity`.
+- **D13 — Section references are unenforced — MEDIUM — FIXED 2026-12-05.**
+  `(book_id, section_idx)` had no foreign key; `structure.ingest()` reassigns
+  `idx` and could leave old items pointing at a different section with the same
+  number. Fixed in `ingest-integrity`: `BEFORE INSERT` triggers reject orphan
+  passages/items, and structure re-ingest aborts unless `--replace` is passed.
+  Audit on a 2026-12-05 copy of the real DB: 0 orphan items in 3,852 and 0
+  orphan passages in 196.
 - **D14 — Grounding is window-only; no citation span — LOW — OPEN.**
   A quote spanning more than one passage across a window boundary is rejected
   as `rejected_ungrounded`; only the first passage is stored and there are no

@@ -4,7 +4,7 @@ How the test suite maps onto the code. The suite proves the pipeline is
 *plumbed*, not that it *extracts* — the real-model eval (`qwen4:35b-a3b` on
 home Ollama, ≥90% recall) is the quality gate (results in `evals/`).
 
-136 test functions (2026-12-05), 1 pre-existing failure (`test_split_dyl_pdf`, hardcoded VM path —
+142 test functions (2026-12-05), 1 pre-existing failure (`test_split_dyl_pdf`, hardcoded VM path —
 `KANBAN.md` P2). There is **no `conftest.py`**; tests skip gracefully when
 fixtures are absent. Zero tests hit a real LLM — all model calls are
 stubbed/mocked.
@@ -34,4 +34,5 @@ HAVING COUNT(*) > 1;
 | `test_llm_providers` | 6 | **Mocked transport, no network.** Ollama provider passes JSON schema + temperature 0.1; OpenRouter request shape (model, messages, Authorization header from env); missing key raises; factory defaults to Ollama; both satisfy the provider protocol. Does NOT prove a real API call succeeds. |
 | `test_config_cli` | 5 | `lifekit config` get/set/show round-trips; secrets rejected from config file. |
 | `test_feed_api` | 13 | Feed API: schema migration (conversations/messages tables, idempotent), briefing endpoint, completions + idea-signals persistence, localhost-only binding. LLM provider mocked. |
+| `test_ingest_integrity` | 6 | FTS5 delete/update triggers for passages and chunks (insert/update/delete round trips); `init_db()` keeps row ids and replaces broken triggers; structure re-ingest aborts with items present and names the count; `--replace` deletes items then rebuilds and the CLI exits 0; orphan item and passage inserts are rejected. |
 | `test_items` | 33 | Item extraction: config loader, prompt-hash stability, window building (overlap + single long passage), quote anchoring (cross-passage + invented), per-type content validation (habit cadence, exercise without steps, anecdote stance), prompt drift guard (required fields derived from card content models must appear in `EXTRACT_SYSTEM`, plus `"80"`/`"daily"`/`"weekly"`), consolidation group rules (repeated, mixed type, unknown number), judge (meta rejected, specific kept, malformed batch retry), stage re-run replaces + stable key, exact-duplicate guard (three identical candidates → one `kept`, two `merged` pointing at it), model-merged items also point at their kept row, notes skipped, invented quote rejected, summary line, API routes never return judge verdict, labels survive re-extraction, usefulness eval (label/quit, hides verdict, resume, precision, too few labels, gate fail, exit code). All via stubbed provider. |

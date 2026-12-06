@@ -96,7 +96,7 @@ def _passages(text: str) -> list[str]:
     return out
 
 
-def ingest(db_path, file_path, book_id_override=None) -> str:
+def ingest(db_path, file_path, book_id_override=None, replace=False) -> str:
     path = Path(file_path)
     if not path.is_file():
         raise FileNotFoundError(f"PDF/EPUB not found: {path}")
@@ -124,12 +124,20 @@ def ingest(db_path, file_path, book_id_override=None) -> str:
             s["kind"] = top_kind.get(cur["idx"], _classify(s["title"]))
 
     # apply overrides
+    from lifekit.db.schema import init_db
+    init_db(db_path).close()
     conn = sqlite3.connect(str(db_path))
     try:
         conn.execute("PRAGMA foreign_keys = ON")
-        # ensure schema
-        from lifekit.db.schema import init_db
-        init_db(db_path)
+        item_count = conn.execute(
+            "SELECT COUNT(*) FROM items WHERE book_id = ?", (book_id,)
+        ).fetchone()[0]
+        if item_count and not replace:
+            doc.close()
+            raise ValueError(
+                f"book {book_id} has {item_count} items; "
+                "pass --replace to delete them and rebuild structure"
+            )
         # upsert book
         conn.execute(
             """INSERT INTO books (id, title, author, file_path, format, content_hash)
@@ -144,7 +152,9 @@ def ingest(db_path, file_path, book_id_override=None) -> str:
             "SELECT section_idx, kind FROM section_kind_overrides WHERE book_id = ?",
             (book_id,),
         ).fetchall()}
-        # remove old sections/passages for this book
+        # delete in FK order: items, passages, sections
+        if item_count:
+            conn.execute("DELETE FROM items WHERE book_id = ?", (book_id,))
         conn.execute("DELETE FROM passages WHERE book_id = ?", (book_id,))
         conn.execute("DELETE FROM sections WHERE book_id = ?", (book_id,))
         for s in sections:

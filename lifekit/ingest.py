@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import sys
 
 from lifekit.books.structure import ingest as structure_ingest
 
@@ -9,7 +10,7 @@ from lifekit.books.structure import ingest as structure_ingest
 STAGES = ["structure", "items"]
 
 
-def run_ingest(file_path, db_path=None, book_id=None, from_stage=None):
+def run_ingest(file_path, db_path=None, book_id=None, from_stage=None, replace=False):
     db_path = db_path or str(__import__("pathlib").Path.home() / ".lifekit" / "lifekit.db")
     if from_stage == "items":
         # assume structure already done; need book_id
@@ -21,7 +22,7 @@ def run_ingest(file_path, db_path=None, book_id=None, from_stage=None):
         from lifekit.items.stage import run_items_stage
         run_items_stage(db_path, book_id)
         return book_id
-    bid = structure_ingest(db_path, file_path, book_id)
+    bid = structure_ingest(db_path, file_path, book_id, replace=replace)
     if from_stage is None or from_stage == "structure":
         pass
     return bid
@@ -34,15 +35,21 @@ def main(argv=None):
     parser.add_argument("--book-id", dest="book_id", default=None)
     parser.add_argument("--book", dest="book_id", default=None)
     parser.add_argument("--from", dest="from_stage", default=None)
+    parser.add_argument("--replace", action="store_true")
     args = parser.parse_args(argv)
-    if args.from_stage == "items":
-        bid = run_ingest(None, db_path=args.db_path, book_id=args.book_id, from_stage="items")
-    else:
-        if not args.file:
-            parser.error("file required")
-        bid = run_ingest(args.file, db_path=args.db_path, book_id=args.book_id, from_stage=args.from_stage)
+    try:
+        if args.from_stage == "items":
+            bid = run_ingest(None, db_path=args.db_path, book_id=args.book_id, from_stage="items")
+        else:
+            if not args.file:
+                parser.error("file required")
+            bid = run_ingest(args.file, db_path=args.db_path, book_id=args.book_id,
+                             from_stage=args.from_stage, replace=args.replace)
+    except ValueError as e:
+        print(f"lifekit ingest: {e}", file=sys.stderr)
+        return 1
     print(f"Ingested book: {bid}")
-    return bid
+    return 0
 
 
 if __name__ == "__main__":

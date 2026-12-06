@@ -164,3 +164,11 @@ flowchart TD
 | `rejected_not_useful` | Judge rating below threshold (default 4); fail codes: `generic`, `meta`, `story`, `fragment`. |
 
 These statuses are stored in the `items` table. The judge ratings (`useful_rating`, `fail_codes`, `reason`) are internal pipeline data and never reach the UI.
+
+### Sections and references
+
+`sections.id` is an unused surrogate key. `(book_id, idx)` is the logical key:
+`passages` and `items` point at it through `(book_id, section_idx)`, and
+`BEFORE INSERT` triggers reject a pair with no matching section. `idx` is
+reassigned on every structure run, so a structure re-ingest aborts when the
+book has items unless `--replace` is passed.
