@@ -144,6 +144,20 @@ def test_missing_card_is_retired_and_user_state_survives():
     conn.close()
 
 
+def test_force_regenerates_every_question():
+    db = _make_db()
+    run_cards_stage(db, "b", provider=StubProvider(_question_payloads(2)), model="m")
+    forced = StubProvider(_question_payloads(2))
+    run_cards_stage(db, "b", provider=forced, model="m", force=True)
+    assert forced.calls == 2
+    conn = sqlite3.connect(db)
+    stats = json.loads(conn.execute(
+        "SELECT counts FROM runs WHERE stage='cards' ORDER BY id DESC LIMIT 1"
+    ).fetchone()[0])
+    conn.close()
+    assert stats["reused"] == 0
+
+
 def test_summary_line():
     line = summary_line({
         "cards": 2, "retired": 3, "collided": 0,
