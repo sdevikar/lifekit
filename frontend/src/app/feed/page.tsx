@@ -1,31 +1,43 @@
 "use client";
 
-import { ExerciseCard } from "@/components/feed/ExerciseCard";
-import { FadingIdeasCard } from "@/components/feed/FadingIdeasCard";
-import { ResurfacedIdeaCard } from "@/components/feed/ResurfacedIdeaCard";
-import { TodayHeader } from "@/components/feed/TodayHeader";
-import { useBriefing } from "@/hooks/useBriefing";
+import { useEffect, useRef } from "react";
+import { FeedCardView } from "@/components/feed/FeedCardView";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { useFeed } from "@/hooks/useFeed";
 
 export default function FeedPage() {
   const {
-    briefing,
+    book,
+    cards,
+    total,
     loading,
     error,
-    markDone,
-    signalIdea,
-  } = useBriefing();
+    prevCursor,
+    nextCursor,
+    loadMore,
+    loadEarlier,
+    react,
+  } = useFeed();
+  const sentinelRef = useRef<HTMLDivElement>(null);
 
-  const handleStillWithMe = async (remembered: boolean) => {
-    if (!briefing) return;
-    await signalIdea(briefing.resurfaced_idea.id, remembered);
-  };
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel || nextCursor === null) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) loadMore();
+      },
+      { rootMargin: "600px" },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [nextCursor, loadMore]);
 
   if (loading) {
     return (
       <div className="lk-shell py-8">
         <div className="animate-pulse space-y-4">
           <div className="h-6 bg-lk-muted/20 rounded-md w-1/3" />
-          <div className="h-12 bg-lk-muted/20 rounded-md w-full" />
           <div className="h-32 bg-lk-muted/20 rounded-lg w-full" />
           <div className="h-32 bg-lk-muted/20 rounded-lg w-full" />
         </div>
@@ -33,11 +45,13 @@ export default function FeedPage() {
     );
   }
 
-  if (error) {
+  if (error && cards.length === 0) {
     return (
       <div className="lk-shell py-12">
         <div className="lk-card border-lk-primary/30">
-          <p className="text-sm text-lk-primary font-medium">Failed to load briefing feed: {error}</p>
+          <p className="text-sm text-lk-primary font-medium">
+            Failed to load the feed: {error}
+          </p>
           <button
             className="lk-btn lk-btn-sm mt-3"
             onClick={() => window.location.reload()}
@@ -49,42 +63,47 @@ export default function FeedPage() {
     );
   }
 
-  if (!briefing) {
-    return (
-      <div className="lk-shell py-12">
-        <p className="text-sm text-lk-muted">No briefing available.</p>
-      </div>
-    );
-  }
-
   return (
     <div className="lk-shell">
-      {/* 1. Today header + stage strip */}
-      <TodayHeader
-        book={briefing.book}
-        day={briefing.day}
-        stages={briefing.stages}
-      />
+      <header className="flex items-start justify-between gap-4 pt-6 pb-5">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-normal tracking-tight text-balance text-lk-fg">
+            {book ? book.title : "LifeKit"}
+          </h1>
+          <p className="mt-1 text-xs text-lk-muted">
+            {total === 1 ? "1 card" : `${total} cards`}
+          </p>
+        </div>
+        <ThemeToggle />
+      </header>
 
-      {/* 2. Today's exercise card */}
-      <ExerciseCard
-        exercise={briefing.exercise}
-        onMarkDone={async () => {
-          await markDone(briefing.exercise.id);
-        }}
-      />
+      {cards.length === 0 ? (
+        <p className="py-12 text-sm text-lk-muted">
+          No cards yet. Run <code className="font-mono">lifekit ingest &lt;file&gt;</code>.
+        </p>
+      ) : (
+        <>
+          {prevCursor !== null && (
+            <div className="mb-5 flex justify-center">
+              <button
+                type="button"
+                className="lk-btn lk-btn-ghost lk-btn-sm"
+                onClick={loadEarlier}
+              >
+                Show earlier cards
+              </button>
+            </div>
+          )}
 
-      {/* 3. Resurfaced idea card */}
-      <ResurfacedIdeaCard
-        idea={briefing.resurfaced_idea}
-        onStillWithMe={handleStillWithMe}
-      />
+          <div className="space-y-5">
+            {cards.map((card) => (
+              <FeedCardView key={card.id} card={card} onReact={react} />
+            ))}
+          </div>
 
-      {/* 4. Fading ideas card */}
-      <FadingIdeasCard
-        ideas={briefing.fading_ideas}
-      />
-
+          <div ref={sentinelRef} className="h-1" aria-hidden="true" />
+        </>
+      )}
     </div>
   );
 }

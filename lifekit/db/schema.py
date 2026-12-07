@@ -265,6 +265,22 @@ CREATE TABLE IF NOT EXISTS messages (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- User state lives outside `cards` so a pipeline run never touches it (feed-v1 D1).
+CREATE TABLE IF NOT EXISTS card_state (
+    card_id TEXT PRIMARY KEY,            -- cards.id; no FK so state survives a cards rebuild
+    reaction TEXT CHECK(reaction IN ('like','dislike')),   -- NULL = none
+    responded_at TIMESTAMP,              -- first reaction or comment; NULL = never
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS card_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    card_id TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK(kind IN ('reaction')),
+    value TEXT,                          -- like | dislike | NULL
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TRIGGER IF NOT EXISTS conversations_touch
 AFTER UPDATE ON conversations
 BEGIN

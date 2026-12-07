@@ -1,43 +1,29 @@
-// Type definitions for the 13a Feed API contract.
-// Source: openspec/changes/step-13-ui-feed-conversations/proposal.md
+// Type definitions for the feed API contract.
+// Source: openspec/changes/feed-v1/specs/card-feed/spec.md
 
-export interface BookInfo {
+export interface FeedBook {
   id: string;
   title: string;
 }
 
-export interface StageStrip {
-  seen: number;
-  retained: number;
-  lived: number;
-}
+export type Reaction = "like" | "dislike" | null;
 
-export interface ExerciseCard {
-  id: number;
+export interface FeedCard {
+  id: string;
+  type: string;
   title: string;
-  text: string;
-  chapter_title?: string;
-  source_quote?: string;
+  card_ui: string;
+  position: number;
+  reaction: Reaction;
+  comment_hint: string;
 }
 
-export interface ResurfacedIdea {
-  id: number;
-  text: string;
-  why: string;
-}
-
-export interface FadingIdea {
-  id: number;
-  text: string;
-}
-
-export interface BriefingResponse {
-  book: BookInfo;
-  day: string;
-  stages: StageStrip;
-  exercise: ExerciseCard;
-  resurfaced_idea: ResurfacedIdea;
-  fading_ideas: FadingIdea[];
+export interface FeedPage {
+  book: FeedBook | null;
+  total: number;
+  cards: FeedCard[];
+  prev_cursor: number | null;
+  next_cursor: number | null;
 }
 
 export interface ConversationListItem {
@@ -75,15 +61,6 @@ export interface ApiError {
 }
 
 // Request types
-export interface CompletionRequest {
-  exercise_id: number;
-}
-
-export interface IdeaSignalRequest {
-  idea_id: number;
-  remembered: boolean;
-}
-
 export interface CreateConversationRequest {
   seed_kind: "card" | "composer";
   seed_ref?: string;
@@ -111,6 +88,24 @@ export async function apiPost<T>(
 ): Promise<T> {
   const res = await fetch(url, {
     method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal: init?.signal,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: res.statusText }));
+    throw new Error(err.error || `HTTP ${res.status}`);
+  }
+  return res.json() as Promise<T>;
+}
+
+export async function apiPut<T>(
+  url: string,
+  body: unknown,
+  init?: { signal?: AbortSignal },
+): Promise<T> {
+  const res = await fetch(url, {
+    method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
     signal: init?.signal,

@@ -101,10 +101,12 @@ Update the bullets below in the same commit that lands each slice.
   it; nothing talks behind its back. FSRS resurfacing, scheduling, and state
   live in code — the LLM only writes conversational prose (intent.md →
   non-negotiables).
-- **Feed API:** Flask on `127.0.0.1:8765` (`lifekit.serve.server`, `FeedAPI`).
-  Default book is `dyl`. Endpoints: `/api/briefing/today`, completions,
-  idea-signals, conversations CRUD, grounded chat. `/api/*` is rewritten through
-  Next.js.
+- **Feed API:** Flask on `127.0.0.1:8765` (`lifekit.serve.server`, `FeedAPI`;
+  queries in `lifekit/serve/feed.py`). Endpoints: `GET /api/feed?book_id=&after=&before=`
+  and `PUT /api/cards/<id>/reaction`. No default book — with no `book_id` the
+  feed uses the book whose cards changed most recently. The briefing,
+  completions, and idea-signal routes are gone (feed-v1). `/api/*` is rewritten
+  through Next.js.
 - **UI:** `frontend/`, Next.js 16 App Router + Tailwind. Serves `:3783`.
 - **Pipeline (offline):** `split → extract → reduce → validate`, each gated by
   evals. Never sees the user. See `docs/arch/README.md` for the data-flow diagram.

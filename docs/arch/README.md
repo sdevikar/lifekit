@@ -23,10 +23,8 @@ flowchart TB
         REG[Book registry]
     end
 
-    subgraph P3["3 · Resurfacing engine"]
-        FSRS[FSRS scheduler]
-        BRIEF[Daily briefing]
-        FSRS --> BRIEF
+    subgraph P3["3 · Resurfacing engine (parked)"]
+        FSRS[FSRS scheduler<br/>no reader since slice 5]
     end
 
     subgraph P4["4 · Coach actions"]
@@ -37,7 +35,7 @@ flowchart TB
         RAG[Chunk + retrieve]
     end
 
-    subgraph P6["6 · Grounded chat"]
+    subgraph P6["6 · Grounded chat (parked; card comments return in slice 6)"]
         direction LR
         CHAT[Coach conversation]
         LLM[LLM provider<br/>Ollama default]
@@ -46,22 +44,19 @@ flowchart TB
 
     subgraph P7["7 · Feed UI (Node.js)"]
         direction LR
-        FEED[Feed cards]
-        CONVV[Conversation view]
-        FEED <--> CONVV
+        FEED[Feed cards + reactions]
     end
 
     P8["8 · Program layer (future)<br/>sessions · momentum · interviewer"]
 
-    P1 -->|"validated book (book_id):<br/>chapters · sections · exercises · key ideas"| P2
-    P2 <-->|"completions + signals in<br/>briefing out"| P3
+    P1 -->|"validated book (book_id):<br/>sections · items · cards"| P2
+    P2 -.->|"parked: FSRS tables, no reader"| P3
     P2 <-->|"read exercises<br/>log completions"| P4
     P2 -->|"book content"| P5
     P5 -->|"grounded context"| P6
     P2 <-->|"conversations table"| P6
-    P3 -->|"today's exercise · resurfaced idea · fading ideas"| P7
-    P4 <-->|"GET briefing · POST Mark done / Still with me"| P7
-    P6 <-->|"open seeded chat · messages"| P7
+    P2 <-->|"cards + card_state out<br/>reactions in"| P7
+    P6 -.->|"parked: no chat page"| P7
     P8 -.->|"future reads/writes"| P2
 ```
 
@@ -70,70 +65,46 @@ Reading notes:
 - The **store (2)** is the hub: every pillar reads from or writes to it, and
   nothing talks behind its back. That is what makes the pillars independently
   workable — each one's contract is "this shape in, that shape out" of the store.
-- The **UI (7)** never touches scheduling or the LLM directly. It calls the
-  briefing (3), the actions (4), and the chat (6) — the deterministic runtime
-  owns all decisions.
+- The **UI (7)** never touches scheduling or the LLM directly. Since slice 5 it
+  calls one surface, `/api/feed` plus the reaction route; the server owns the
+  order, the paging, and the state.
 - **Chat (6)** is a thin surface over retrieval (5) + the LLM: it adds
-  conversation state and card seeding, not new knowledge.
+  conversation state and card seeding, not new knowledge. It is parked until
+  slice 6 brings card comments back in a simpler form.
 - The **pipeline (1)** runs offline, before any of this. It never sees the
   user.
 
-## Data flow: the daily loop
-
-The observable loop from the intent — open feed, do the exercise, Mark done,
-talk about it, start a chat, back to feed — wired end to end:
+## Data flow: the feed
 
 ```mermaid
 sequenceDiagram
-    participant U as Swapnil
+    participant U as Reader
     participant UI as Feed UI (Node.js)
-    participant ENG as Resurfacing engine (3)
-    participant ACT as Coach actions (4)
+    participant API as Feed API (Flask)
     participant DB as SQLite store (2)
-    participant CH as Grounded chat (6)
-    participant RAG as Retrieval (5)
-    participant LLM as LLM provider
 
-    U->>UI: opens feed
-    UI->>ENG: GET /briefing/today
-    ENG->>DB: read completions + idea signals
-    DB-->>ENG: history
-    ENG-->>UI: today's exercise · resurfaced idea · fading ideas
-    UI-->>U: feed cards
+    U->>UI: opens the feed
+    UI->>API: GET /api/feed
+    API->>DB: active cards LEFT JOIN card_state
+    DB-->>API: page of 20, total, cursors
+    API-->>UI: cards + book + cursors
+    UI-->>U: cards in reading order
 
-    U->>UI: Mark done (exercise card)
-    UI->>ACT: POST log_completion(exercise_id)
-    ACT->>DB: write completion + provenance
-
-    U->>UI: Still with me (idea card)
-    UI->>ACT: POST idea signal(idea_id, remembered)
-    ACT->>DB: write signal → feeds FSRS
-
-    U->>UI: Talk about this (card)
-    UI->>CH: open conversation seeded on card
-    CH->>DB: load conversation + card context
-
-    U->>CH: message
-    CH->>RAG: retrieve(query, book_id)
-    RAG->>DB: read chunks
-    DB-->>RAG: passages
-    RAG-->>CH: grounded context
-    CH->>LLM: reply with context
-    LLM-->>CH: prose
-    CH->>DB: persist turn
-    CH-->>UI: message
-    U->>UI: ‹ Feed (back to home)
+    U->>UI: like / not useful
+    UI->>API: PUT /api/cards/:id/reaction
+    API->>DB: card_state upsert + card_events row
+    DB-->>API: ok
+    API-->>UI: {reaction}
 ```
 
 Design rules the wiring enforces:
 
-- **No arrow from UI to LLM.** The UI never prompts the model directly; all
-  prose goes through the chat pillar, which the runtime supervises.
-- **No arrow from chat to scheduling.** A conversation can log what the user
-  did (via coach actions), but it cannot change what resurfaces — only the
-  FSRS engine decides that, from recorded signals.
-- **Signals, not grades.** "Still with me" and completions flow into the
-  store as plain facts; no probabilities or mastery states ever reach the UI.
+- **No arrow from UI to LLM.** The UI never prompts the model; card programs
+  were written at ingest time.
+- **No arrow from UI to scheduling.** The feed lists cards in book order and
+  starts at the furthest card the reader responded to. Nothing resurfaces.
+- **Reactions are facts, not grades.** They live in `card_state` and
+  `card_events`, never in `cards`, so a pipeline run cannot touch them.
 
 ## D1: Item-extraction pipeline (slice 3)
 
@@ -224,3 +195,36 @@ fails when either artifact's source hash is stale.
 `BEFORE INSERT` triggers reject a pair with no matching section. `idx` is
 reassigned on every structure run, so a structure re-ingest aborts when the
 book has items unless `--replace` is passed.
+
+## D3: Feed (slice 5)
+
+`lifekit/serve/feed.py` answers both routes; `server.py` only wires them.
+
+```mermaid
+flowchart LR
+  P[feed/page.tsx] --> H[useFeed]
+  H -->|GET /api/feed| API
+  P --> F[FeedCardView]
+  F --> X[CardContext provider]
+  X --> R[Renderer cardLibrary]
+  F --> B[ReactionBar]
+  B -->|PUT reaction| API
+  F --> S[thread slot, card-comments]
+```
+
+| Method | Path | Body | Result |
+|--------|------|------|--------|
+| GET | `/api/feed?book_id=&after=&before=` | – | `{book: {id, title} \| null, total, cards, prev_cursor, next_cursor}` |
+| PUT | `/api/cards/<id>/reaction` | `{value: "like" \| "dislike" \| null}` | `{reaction}`; 404 unknown card; 400 bad value |
+
+- Active cards: not retired, not disliked. A missing `card_state` row means no
+  reaction and never responded.
+- No cursor starts at the highest position among active cards the reader
+  responded to, else the lowest active position. Pages are 20 cards.
+- No `book_id` resolves to the book whose cards changed most recently, so there
+  is no hardcoded default book.
+- `card_state` (reaction + `responded_at`) and `card_events` (append-only log)
+  live outside `cards` so the cards stage can rewrite rows without touching the
+  reader's state. `card_events` feeds the dogfood active-days count.
+- The briefing routes and their helpers are gone. Their tables stay in the
+  schema with no readers until a later cleanup.
