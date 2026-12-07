@@ -165,6 +165,58 @@ flowchart TD
 
 These statuses are stored in the `items` table. The judge ratings (`useful_rating`, `fail_codes`, `reason`) are internal pipeline data and never reach the UI.
 
+## D2: Card generation (slice 4)
+
+`lifekit ingest --book <id> --from cards` turns kept items into stored cards.
+It writes `cards.card_ui` (OpenUI Lang) in Python from a fixed layout per type;
+no model writes card UI. The only model calls write the question and the
+author's answer for one question card per chapter.
+
+```mermaid
+flowchart TD
+  K[kept items] --> C[one card per item]
+  K --> Q[pick one insight per chapter]
+  Q --> R{same content + prompt hash?}
+  R -- yes --> U[reuse stored question]
+  R -- no --> M[model call: question + answer]
+  M --> V{valid?}
+  V -- no, tries < 3 --> M
+  V -- no, tries = 3 --> F[record in run counts, no card]
+  V -- yes --> L
+  U --> L[order, number 1..N, build card_ui]
+  C --> L
+  L --> S[upsert cards]
+  S --> T[retire ids not produced]
+```
+
+- A card id is `uuid5(ns, "<book>|<type>|<normalized quote>")`, so a re-run
+  keeps the user's comments and reactions attached.
+- A re-run retires missing ids instead of deleting them; producing an id again
+  un-retires it.
+- Question cards reuse a stored answer when the source content hash and prompt
+  hash are unchanged, unless `--force` is passed. After three invalid attempts
+  the chapter gets no question card and the run counts record the item key and
+  errors.
+- Positions number 1..N in reading order; each chapter's question card is the
+  last card of that chapter.
+
+### Card library
+
+`frontend/src/lib/cardLibrary.tsx` holds `FeedCard` (root), `SourceLabel`,
+`TextContent`, `Quote`, `Steps`, and `AuthorAnswer`. `TextContent` and `Quote`
+live in `openuiShared.tsx` and are also in the chat library, so a coach reply
+quotes the book in the same style as a card. `AuthorAnswer` hides the answer
+until the host's `CardContext` says the reader has commented.
+
+### Parse check
+
+`frontend/scripts/validate_openui.mjs` loads
+`lifekit/cards/openui_card_schema.json` and parses programs with the real
+OpenUI parser. `tests/test_card_render.py` sends one sample of every card type,
+plus escaping samples, through it. Node is needed only for tests, not at
+ingest. `npm run gen:openui` regenerates the prompt and the card schema; a test
+fails when either artifact's source hash is stale.
+
 ### Sections and references
 
 `sections.id` is an unused surrogate key. `(book_id, idx)` is the logical key:

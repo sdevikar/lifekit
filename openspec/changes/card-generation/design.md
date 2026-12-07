@@ -14,8 +14,9 @@ See proposal.md → Why. Current OpenUI use:
 - OpenUI Lang syntax (from that generated prompt): one `name = Expression` per
   line, `root = <Root>(...)`, positional arguments, strings in double quotes
   with backslash escapes.
-- The frontend pins `@openuidev/react-lang` `^1.1.1`. Version 1.2.0 exports
-  `createParser` (checked in its `dist/index.d.mts`).
+- The frontend pins `@openuidev/react-lang` `^1.1.1`; the installed 1.1.1
+  already exports `createParser` (checked on 2026-12-06), so no version bump is
+  needed.
 - Parser: `createParser(library.toJSONSchema(), library.root).parse(text)`;
   errors land in `result.meta.errors` with codes such as `unknown-component`,
   `missing-required`, `type-mismatch`, `no-root`.
@@ -118,7 +119,10 @@ one with the lower position and count the other as a collision in the summary.
 today) and `lifekit/cards/openui_card_schema.json` (`toJSONSchema()` and `root`
 of the card library), each with a header that holds a hash of the library
 source files. A test fails when a header hash does not match the sources. No
-card prompt is generated, because no model writes cards in v1.
+card prompt is generated, because no model writes cards in v1. The script
+imports `.tsx`, so it runs through `tsx`; the `frontend` `package.json` gets
+`"gen:openui": "npx tsx scripts/gen_openui_prompt.ts"` and `AGENTS.md` names
+that command. `npx` downloads `tsx` on demand, so no dependency is added.
 
 ### D5. Question cards
 
@@ -155,7 +159,7 @@ CREATE TABLE IF NOT EXISTS cards (
     card_ui TEXT NOT NULL,               -- OpenUI Lang, D1
     content_hash TEXT NOT NULL,          -- sha256(source content + title + quote)
     prompt_hash TEXT,                    -- question cards only
-    run_id TEXT NOT NULL REFERENCES runs(id),
+    run_id INTEGER NOT NULL REFERENCES runs(id),
     retired_at TIMESTAMP,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -167,6 +171,15 @@ Upsert by `id`. After a run, set `retired_at = now` for the book's cards whose
 id the run did not produce, and set `retired_at = NULL` for every id it did
 produce. User state lives in other tables keyed by card id (feed-v1,
 card-comments), so it survives both.
+
+The scaffold `cards` table already exists in live databases with the old
+columns (`item_id`, nullable `title`/`stance`, no `item_key`, source fields,
+`card_ui`, hashes, or `retired_at`). `init_db()` must replace it in place, like
+`_migrate_validation_log_nullable_passed`. Guard the rebuild on the presence of
+`item_key`, so a fresh database and an already-migrated one are untouched.
+`comments` already references `cards(id)`, so turn foreign keys off during the
+swap, copy the rows across, and turn them back on. The table is empty everywhere
+today, but copy rather than drop so no existing row is lost.
 
 ### D7. Stage flow
 

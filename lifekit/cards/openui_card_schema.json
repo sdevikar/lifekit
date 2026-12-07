@@ -1,0 +1,157 @@
+{
+  "source_hash": "1049c9bbcdb6e3125ff006e7afd722d966674f572558f470aa19ebe799a91fd9",
+  "root": "FeedCard",
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "FeedCard": {
+        "$ref": "#/$defs/FeedCard"
+      },
+      "SourceLabel": {
+        "$ref": "#/$defs/SourceLabel"
+      },
+      "TextContent": {
+        "$ref": "#/$defs/TextContent"
+      },
+      "Quote": {
+        "$ref": "#/$defs/Quote"
+      },
+      "Steps": {
+        "$ref": "#/$defs/Steps"
+      },
+      "AuthorAnswer": {
+        "$ref": "#/$defs/AuthorAnswer"
+      }
+    },
+    "required": [
+      "FeedCard",
+      "SourceLabel",
+      "TextContent",
+      "Quote",
+      "Steps",
+      "AuthorAnswer"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+      "FeedCard": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "insight",
+              "practice",
+              "habit",
+              "reflect",
+              "question"
+            ]
+          },
+          "children": {
+            "type": "array",
+            "items": {}
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false,
+        "description": "A feed card. Root component; type sets the badge."
+      },
+      "SourceLabel": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "locator": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "locator"
+        ],
+        "additionalProperties": false,
+        "description": "The book or LifeKit label, plus the chapter locator."
+      },
+      "TextContent": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "small",
+              "default",
+              "large",
+              "small-heavy",
+              "large-heavy"
+            ]
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false,
+        "description": "Text block. ONE text string (use \\n for new lines). Supports markdown (bold, lists, paragraphs). Optional size: small/default/large/small-heavy/large-heavy."
+      },
+      "Quote": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "locator": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "locator"
+        ],
+        "additionalProperties": false,
+        "description": "A verbatim quote from the book, with a locator such as a chapter or page."
+      },
+      "Steps": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false,
+        "description": "An ordered list of steps."
+      },
+      "AuthorAnswer": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "string"
+          },
+          "locator": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "quote",
+          "locator"
+        ],
+        "additionalProperties": false,
+        "description": "The author's answer to a question card. Hidden until the reader comments."
+      }
+    }
+  }
+}

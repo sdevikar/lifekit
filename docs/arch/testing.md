@@ -4,7 +4,7 @@ How the test suite maps onto the code. The suite proves the pipeline is
 *plumbed*, not that it *extracts* — the real-model eval (`qwen4:35b-a3b` on
 home Ollama, ≥90% recall) is the quality gate (results in `evals/`).
 
-142 test functions (2026-12-05), 1 pre-existing failure (`test_split_dyl_pdf`, hardcoded VM path —
+159 test functions (2026-12-06), 1 pre-existing failure (`test_split_dyl_pdf`, hardcoded VM path —
 `KANBAN.md` P2). There is **no `conftest.py`**; tests skip gracefully when
 fixtures are absent. Zero tests hit a real LLM — all model calls are
 stubbed/mocked.
@@ -36,3 +36,8 @@ HAVING COUNT(*) > 1;
 | `test_feed_api` | 13 | Feed API: schema migration (conversations/messages tables, idempotent), briefing endpoint, completions + idea-signals persistence, localhost-only binding. LLM provider mocked. |
 | `test_ingest_integrity` | 6 | FTS5 delete/update triggers for passages and chunks (insert/update/delete round trips); `init_db()` keeps row ids and replaces broken triggers; structure re-ingest aborts with items present and names the count; `--replace` deletes items then rebuilds and the CLI exits 0; orphan item and passage inserts are rejected. |
 | `test_items` | 33 | Item extraction: config loader, prompt-hash stability, window building (overlap + single long passage), quote anchoring (cross-passage + invented), per-type content validation (habit cadence, exercise without steps, anecdote stance), prompt drift guard (required fields derived from card content models must appear in `EXTRACT_SYSTEM`, plus `"80"`/`"daily"`/`"weekly"`), consolidation group rules (repeated, mixed type, unknown number), judge (meta rejected, specific kept, malformed batch retry), stage re-run replaces + stable key, exact-duplicate guard (three identical candidates → one `kept`, two `merged` pointing at it), model-merged items also point at their kept row, notes skipped, invented quote rejected, summary line, API routes never return judge verdict, labels survive re-extraction, usefulness eval (label/quit, hides verdict, resume, precision, too few labels, gate fail, exit code). All via stubbed provider. |
+| `test_card_render` | 3 | Every card layout parses with the real OpenUI parser via `frontend/scripts/validate_openui.mjs` (all five types + escaping sample); step lists match their content; `lit()` round-trips quotes, backslashes, newlines, em dashes, and non-ASCII text. Skips when `node` is absent. |
+| `test_card_generation` | 5 | Stable UUIDv5 ids normalize whitespace and case; content hash changes with content; chapter locator formatting; duplicate ids keep the lower position and count a collision; question source picks the highest rating then lowest position; positions number 1..N with each chapter's question last. |
+| `test_cards_stage` | 5 | Kept items become cards and rejected items do not; question cards use the highest-rated insight and reuse stored answers on a second run (zero model calls); three invalid attempts make no card and record the item key + errors; a missing card is retired while its comments survive; summary line counts cards, retired, per type, questions, reuse, failures, and model calls. |
+| `test_cards_schema` | 1 | The old scaffold `cards` table is replaced in place, its rows preserved, and `init_db()` is idempotent. |
+| `test_openui_artifacts` | 2 | `openui_prompt.py` and `openui_card_schema.json` carry a source hash that matches the three library files; the card schema lists exactly FeedCard, SourceLabel, TextContent, Quote, Steps, and AuthorAnswer. |

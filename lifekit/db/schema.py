@@ -86,12 +86,22 @@ CREATE TABLE IF NOT EXISTS section_kind_overrides (
 CREATE TABLE IF NOT EXISTS cards (
     id TEXT PRIMARY KEY,
     book_id TEXT NOT NULL REFERENCES books(id),
-    item_id INTEGER REFERENCES items(id),
+    item_key TEXT NOT NULL,
     type TEXT NOT NULL,
-    title TEXT,
+    stance TEXT NOT NULL,
+    title TEXT NOT NULL,
+    quote TEXT NOT NULL,
+    passage_id TEXT,
+    section_idx INTEGER NOT NULL,
+    position INTEGER NOT NULL,
     content TEXT NOT NULL,
-    stance TEXT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    card_ui TEXT NOT NULL,
+    content_hash TEXT NOT NULL,
+    prompt_hash TEXT,
+    run_id INTEGER NOT NULL REFERENCES runs(id),
+    retired_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS comments (
@@ -335,6 +345,10 @@ def init_db(db_path: str | Path | None = None) -> sqlite3.Connection:
     conn.executescript(SCHEMA)
     conn.executescript(TRIGGERS)
     _migrate_validation_log_nullable_passed(conn)
+    _migrate_cards_v1(conn)
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS cards_feed ON cards(book_id, retired_at, position)"
+    )
     conn.commit()
     return conn
 
@@ -370,6 +384,58 @@ def _migrate_validation_log_nullable_passed(conn: sqlite3.Connection) -> None:
             SELECT id, book_id, exercise_id, check_type, passed, detail, created_at
             FROM validation_log_v1;
         DROP TABLE validation_log_v1;
+        """)
+    finally:
+        conn.execute(f"PRAGMA foreign_keys = {'ON' if fk_was_on else 'OFF'}")
+
+
+def _migrate_cards_v1(conn: sqlite3.Connection) -> None:
+    """Replace the scaffold `cards` table with the v1 columns in place.
+
+    Databases created before card-generation have the old stub table. The table
+    is empty everywhere today, but copy its rows rather than drop them.
+    Guarded on `item_key`, so fresh and migrated databases are untouched.
+    `comments` references cards(id), so foreign keys stay off during the swap.
+    """
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(cards)").fetchall()}
+    if "item_key" in cols:
+        return
+    fk_was_on = conn.execute("PRAGMA foreign_keys").fetchone()[0]
+    conn.execute("PRAGMA foreign_keys = OFF")
+    try:
+        conn.executescript("""
+        CREATE TABLE cards_v1 (
+            id TEXT PRIMARY KEY,
+            book_id TEXT NOT NULL REFERENCES books(id),
+            item_key TEXT NOT NULL,
+            type TEXT NOT NULL,
+            stance TEXT NOT NULL,
+            title TEXT NOT NULL,
+            quote TEXT NOT NULL,
+            passage_id TEXT,
+            section_idx INTEGER NOT NULL,
+            position INTEGER NOT NULL,
+            content TEXT NOT NULL,
+            card_ui TEXT NOT NULL,
+            content_hash TEXT NOT NULL,
+            prompt_hash TEXT,
+            run_id INTEGER NOT NULL REFERENCES runs(id),
+            retired_at TIMESTAMP,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+        INSERT INTO cards_v1
+            (id, book_id, item_key, type, stance, title, quote, passage_id,
+             section_idx, position, content, card_ui, content_hash, prompt_hash,
+             run_id, retired_at, created_at, updated_at)
+            SELECT id, book_id, '', type, COALESCE(stance, 'author_states'),
+                   COALESCE(title, ''), '', NULL, 0, 0, content, '', '', NULL,
+                   COALESCE((SELECT MIN(id) FROM runs WHERE runs.book_id = cards.book_id), 0),
+                   CURRENT_TIMESTAMP, created_at, CURRENT_TIMESTAMP
+            FROM cards;
+        DROP TABLE cards;
+        ALTER TABLE cards_v1 RENAME TO cards;
+        CREATE INDEX IF NOT EXISTS cards_feed ON cards(book_id, retired_at, position);
         """)
     finally:
         conn.execute(f"PRAGMA foreign_keys = {'ON' if fk_was_on else 'OFF'}")
