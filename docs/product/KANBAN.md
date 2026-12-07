@@ -50,11 +50,11 @@ replaces a row.
 | Full-book extraction eval (20-exercise ground truth) | ✅ Done — `qwen3.8:27b-q8_0` on home Ollama, 17/17 chapters, recall 19/20 (95%), conditional pass; `evals/step2-recall-qwen3.8-27b-q8_0/` |
 | DYL product ingest (dogfood data) | ✅ Done — old PoC: 144 exercises, 875 key ideas, 142/144 grounded. The v1 items run (`qwen3.8:27b-q4_K_M`) produced 3,852 candidate rows / 547 kept; eval pending (D11, D12). |
 | Phone access (workstation) | 📋 Changing — the v1 items DB is now `~/.lifekit/lifekit.db`; run `lifekit ui` and open the workstation's tailnet IP on port **3783**. Do **not** copy `dogfood/lifekit.db` over it (that is PoC data). The old briefing page renders empty until slices 4–5 land. |
-| Test suite | ✅ 142 collected tests (2026-12-05), 1 known fail (`test_split_dyl_pdf`, P2). Run with `PYTHONPATH=. uv run pytest tests/ -q`; if imports fail, run `uv sync`. See [`../arch/testing.md`](../arch/testing.md) |
+| Test suite | ✅ 160 collected tests (2026-12-06), 1 known fail (`test_split_dyl_pdf`, P2). Run with `PYTHONPATH=. uv run pytest tests/ -q`; if imports fail, run `uv sync`. See [`../arch/testing.md`](../arch/testing.md) |
 
 ## Now / In progress
 
-- **`card-generation`** (slice 4) — next; the usefulness gate closed 2026-12-06.
+- **`feed-v1`** (slice 5) — next; the live DB already has 133 cards.
 - **`ingest-integrity`** — implemented 2026-12-05; ready to archive.
 - **`quote-grounding-citations`** — unblocked by the closed gate; decide whether
   the UI needs highlight offsets.
@@ -86,7 +86,7 @@ Slices 0–3 are done or in progress; 4–6 remain.
 
 | # | Slice | Proposal | Depends on | Status |
 |---|-------|----------|------------|--------|
-| 4 | Card generation: one card per item; code builds the OpenUI program; stable ids; question cards | `card-generation/` | 1, 3 | Draft |
+| 4 | Card generation: one card per item; code builds the OpenUI program; stable ids; question cards | `card-generation/` | 1, 3 | Done 2026-12-06 |
 | 5 | Feed: cards in reading order, like and dislike, start where you left off | `feed-v1/` | 0, 4 | Draft |
 | 6 | Card comments: a thread per card, a coach reply to every comment, reactions on replies | `card-comments/` | 5 | Draft |
 
@@ -341,6 +341,7 @@ channels, and Langfuse observability were deliberately excluded.
 
 | Slice | Shipped | Notes |
 |-------|---------|-------|
+| Slice 4 — `card-generation` | 2026-12-06 | `cards` table (guarded migration), code-built OpenUI layouts per type, stable UUIDv5 ids, question cards (reuse + `--force`), retirement, card library and parse check; `lifekit ingest --from cards`; 159 tests pass. Live `dyl` run: 133 cards (60 insight, 54 practice, 13 question, 5 habit, 1 reflect), 427 collisions from the pre-fix items run. |
 | Slice 3 — `item-extraction-v2` | 2026-12-04 | `items` table + stage; typed extraction (windows with overlap, 3-attempt retry), content validation, quote anchoring, chapter/book consolidation, usefulness judge; `lifekit eval usefulness label|report`; 33 tests in `test_items.py`. Usefulness review closed 2026-12-06: 27 of 28 sampled items judged useful, precision 0.92 on the 13 judge-kept items; the formal report says FAIL only because 28 < 30 labels. Follow-ups: `item-quality-guards`. |
 | Slice 2 — `book-model-v1` | 2026-11-27 | `sections`, `passages`, `runs` schema; structure stage; `lifekit ingest`; `lifekit book sections` / `set-kind`. |
 | Slice 1 — `card-types-v1` | 2026-11-27 | Five card types in `card_types.toml` + loader; Pydantic content models, `spec()`, `validate_card()`. |
