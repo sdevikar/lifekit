@@ -54,8 +54,10 @@ replaces a row.
 
 ## Now / In progress
 
+- **`card-generation`** (slice 4) — next; the usefulness gate closed 2026-12-06.
 - **`ingest-integrity`** — implemented 2026-12-05; ready to archive.
-- **`quote-grounding-citations`** — draft; deferred until after the usefulness gate.
+- **`quote-grounding-citations`** — unblocked by the closed gate; decide whether
+  the UI needs highlight offsets.
 
 ## Upcoming
 
@@ -88,6 +90,16 @@ Slices 0–3 are done or in progress; 4–6 remain.
 | 5 | Feed: cards in reading order, like and dislike, start where you left off | `feed-v1/` | 0, 4 | Draft |
 | 6 | Card comments: a thread per card, a coach reply to every comment, reactions on replies | `card-comments/` | 5 | Draft |
 
+### v1 polish — after the first working feed
+
+Drafts from the 2026-12-06 usefulness review. Neither is needed for the first
+working feed.
+
+| Change | Covers | Status |
+|--------|--------|--------|
+| `card-deck-ui` | Stack related cards, flip through them, last card asks for a response | Draft 2026-12-06 — after slices 5–6 |
+| `card-deck-aggregation` | Decide what makes a deck (no code) | Draft 2026-12-06 — blocks real `deck_id` generation |
+
 ### v1 hardening — items and ingest
 
 Small fixes found while reviewing the slice-3 run. None requires re-extraction
@@ -98,6 +110,7 @@ or a table rebuild; the existing `dyl` database is preserved.
 | `fix-item-duplication` | One stored row per candidate; correct `merged_into`; exact-key guard | **Approved 2026-12-04** |
 | `item-extraction-prompt-alignment` | Prompt states the required content fields (`why_it_matters`, 80-word body, cadence, reflect prompt) | **Approved 2026-12-04** |
 | `ingest-integrity` | FTS delete/update triggers, safe structure re-ingest, section references | **Implemented 2026-12-05** — abort by default, `--replace` to proceed; pending archive |
+| `item-quality-guards` | One kept row per repeated idea; clear-content guard; labeler shows the card's fields | Draft 2026-12-06 — from the usefulness review; applies on the next items run |
 | `quote-grounding-citations` | Section-wide grounding; end passage and quote offsets | Draft — deferred until after the gate |
 
 Every card carries its source as structured data: `book_id` → `books.title`,
@@ -197,7 +210,10 @@ silently — a fixed item keeps its row and gets a date.
   Cause: `all_items.extend(section_items)` sat inside the window loop in
   `lifekit/items/stage.py`; `merged_into` was NULL on all 399 merged rows.
   Fixed in `fix-item-duplication` (archived): one row per candidate, exact
-  copies and model merges both point at the kept row.
+  copies and model merges both point at the kept row. The reviewed 2026-11-30
+  run predates the fix and still shows 103 duplicate `item_key`s; the next items
+  run applies the exact-key guard, and paraphrased repeats are covered by
+  `item-quality-guards` (draft).
 - **D12 — Extraction prompt contradicts content validation — HIGH — FIXED 2026-12-05.**
   2,271 of 3,852 candidates were `rejected_invalid`; 2,100 cited a missing
   `why_it_matters`, present in only 1,078 of 3,238 insight rows. The prompt
@@ -325,7 +341,7 @@ channels, and Langfuse observability were deliberately excluded.
 
 | Slice | Shipped | Notes |
 |-------|---------|-------|
-| Slice 3 — `item-extraction-v2` | 2026-12-04 | `items` table + stage; typed extraction (windows with overlap, 3-attempt retry), content validation, quote anchoring, chapter/book consolidation, usefulness judge; `lifekit eval usefulness label|report`; 33 tests in `test_items.py`. Usefulness eval pending (human labels). |
+| Slice 3 — `item-extraction-v2` | 2026-12-04 | `items` table + stage; typed extraction (windows with overlap, 3-attempt retry), content validation, quote anchoring, chapter/book consolidation, usefulness judge; `lifekit eval usefulness label|report`; 33 tests in `test_items.py`. Usefulness review closed 2026-12-06: 27 of 28 sampled items judged useful, precision 0.92 on the 13 judge-kept items; the formal report says FAIL only because 28 < 30 labels. Follow-ups: `item-quality-guards`. |
 | Slice 2 — `book-model-v1` | 2026-11-27 | `sections`, `passages`, `runs` schema; structure stage; `lifekit ingest`; `lifekit book sections` / `set-kind`. |
 | Slice 1 — `card-types-v1` | 2026-11-27 | Five card types in `card_types.toml` + loader; Pydantic content models, `spec()`, `validate_card()`. |
 | Slice 0 — `feed-only-ui` | 2026-11-27 | Feed is the only page; sidebar, chat, journal, and free-chat API removed. Archived at `../../openspec/archives/2026-11-27-feed-only-ui/`. |
