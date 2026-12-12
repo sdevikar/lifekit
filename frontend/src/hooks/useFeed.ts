@@ -103,6 +103,7 @@ export function useFeed(bookId?: string) {
     );
     try {
       await apiPut(`/api/cards/${encodeURIComponent(id)}/reaction`, { value });
+      setError(null);
     } catch (err) {
       setCards((prev) =>
         prev.map((card) =>

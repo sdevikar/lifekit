@@ -67,6 +67,12 @@ class TestFeed:
         assert resp.status_code == 200
         assert [c["position"] for c in resp.get_json()["cards"]] == [2, 3]
 
+    @pytest.mark.parametrize("param", ["after", "before"])
+    def test_non_numeric_cursor(self, client, param):
+        resp = client.get(f"/api/feed?{param}=abc")
+        assert resp.status_code == 400
+        assert resp.get_json()["error"] == "after and before must be integers"
+
     def test_empty_book(self, client, db_path):
         conn = sqlite3.connect(db_path)
         conn.execute("DELETE FROM cards")

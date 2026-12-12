@@ -77,6 +77,12 @@ export default function FeedPage() {
         <ThemeToggle />
       </header>
 
+      {error && cards.length > 0 && (
+        <p role="alert" className="pb-3 text-sm text-lk-primary">
+          {error}
+        </p>
+      )}
+
       {cards.length === 0 ? (
         <p className="py-12 text-sm text-lk-muted">
           No cards yet. Run <code className="font-mono">lifekit ingest &lt;file&gt;</code>.

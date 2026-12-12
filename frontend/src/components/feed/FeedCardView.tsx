@@ -11,7 +11,7 @@ interface FeedCardViewProps {
 export function FeedCardView({ card, onReact }: FeedCardViewProps) {
   if (card.reaction === "dislike") {
     return (
-      <article className="lk-card flex items-center justify-between gap-3 py-3">
+      <article className="lk-card flex items-center justify-between gap-3 py-3!">
         <p className="text-sm text-lk-muted">Marked not useful</p>
         <div className="flex items-center gap-2 text-sm text-lk-muted">
           <span aria-hidden="true">·</span>
