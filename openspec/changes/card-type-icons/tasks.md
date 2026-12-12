@@ -7,4 +7,4 @@
 ## 2. Verification
 
 - [x] 2.1 Run `PYTHONPATH=. uv run pytest tests/ -q`; only the known `test_split_dyl_pdf` failure remains.
-- [ ] 2.2 Ask the human to look at `/feed` with all five types on desktop; phone width is deferred (handoff 2026-12-12).
+- [x] 2.2 Ask the human to look at `/feed` with all five types on desktop; phone width is deferred (handoff 2026-12-12).
