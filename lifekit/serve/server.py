@@ -104,16 +104,17 @@ def create_app(db_path: str | Path | None = None, book_id: str | None = None) ->
                 for chunk in comments.stream_reply(messages):
                     accumulated += chunk
                     yield "data: " + json.dumps({"delta": chunk}) + "\n\n"
+                if not accumulated.strip():
+                    raise ValueError("empty coach reply")
+                c2 = _conn(flask_app.config["db_path"])
+                try:
+                    reply = comments.store_reply(c2, thread_id, accumulated)
+                finally:
+                    c2.close()
             except Exception:
                 flask_app.logger.exception("coach reply failed")
                 yield "data: " + json.dumps({"error": comments.COACH_FAILED}) + "\n\n"
                 return
-
-            c2 = _conn(flask_app.config["db_path"])
-            try:
-                reply = comments.store_reply(c2, thread_id, accumulated)
-            finally:
-                c2.close()
             yield "data: " + json.dumps({"done": True, "reply": reply}) + "\n\n"
 
         return Response(stream_with_context(generate()), mimetype="text/event-stream")

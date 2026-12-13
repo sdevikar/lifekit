@@ -44,7 +44,8 @@ def _comment_meta(conn, card_ids: list[str]) -> dict:
                    ROW_NUMBER() OVER (PARTITION BY conv.card_id ORDER BY m.id DESC) AS rn
             FROM conversations conv
             JOIN messages m ON m.conversation_id = conv.id
-            WHERE conv.card_id IN ({marks})""",
+            WHERE conv.card_id IN ({marks})
+            ORDER BY conv.card_id, m.id""",
         card_ids,
     ).fetchall()
     meta: dict = {}
@@ -64,8 +65,6 @@ def _comment_meta(conn, card_ids: list[str]) -> dict:
                     "created_at": created_at,
                 }
             )
-    for entry in meta.values():
-        entry["recent"].reverse()
     return meta
 
 

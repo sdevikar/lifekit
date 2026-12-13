@@ -46,8 +46,8 @@ the better source.
   chat library and stream in with "Coach is writing…".
 - A question card shows the author's answer after the user's first comment
   (ROADMAP D8).
-- The feed entry gains `comment_count` and the last 2 messages, so the feed
-  needs no extra request per card.
+- The feed entry gains `comment_count`, `answered`, and the last 2 messages,
+  so the feed needs no extra request per card.
 - Remove the `python -m lifekit.store` ingest path. The `book_chunks` and
   `chapters` tables stay, frozen.
 
@@ -85,7 +85,7 @@ Decide when this slice is done:
 ### Modified Capabilities
 
 None. `openspec/specs/` holds no capabilities yet. feed-v1's `card-feed`
-gains two entry fields; the delta is listed in design.md D5.
+gains three entry fields; the delta is listed in design.md D5.
 
 ## Impact
 
