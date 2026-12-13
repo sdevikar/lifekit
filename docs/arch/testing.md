@@ -4,10 +4,15 @@ How the test suite maps onto the code. The suite proves the pipeline is
 *plumbed*, not that it *extracts* — the real-model eval (`qwen4:35b-a3b` on
 home Ollama, ≥90% recall) is the quality gate (results in `evals/`).
 
-171 test functions (2026-12-07), 1 pre-existing failure (`test_split_dyl_pdf`, hardcoded VM path —
+193 tests (2026-12-13), 1 pre-existing failure (`test_split_dyl_pdf`, hardcoded VM path —
 `KANBAN.md` P2). There is **no `conftest.py`**; tests skip gracefully when
 fixtures are absent. Zero tests hit a real LLM — all model calls are
 stubbed/mocked.
+
+The frontend hook test is outside pytest: `cd frontend && node
+--experimental-strip-types test_useComments.mjs`. It fakes the SSE body, so it
+needs no server or model, and pins one user bubble + one coach bubble through
+success, model failure, and a rejected post.
 
 Read-only check for duplicate items (should return zero rows on a clean run):
 
@@ -27,6 +32,8 @@ HAVING COUNT(*) > 1;
 | `test_reducer` | 7 | Deterministic dedupe (normalized-title keying, fuller record wins, ties keep first-seen); `dedupe_log` records every merge with a reason; re-runs don't duplicate rows. D1 regression: reduce → log completion + FSRS card → reduce again keeps identical IDs with downstream rows intact (FK enforced). |
 | `test_validator` | 18 | Quote grounding is exact-substring (no fuzzy gaming); zero-extraction flag fires; judge sampling is seeded/deterministic. D2 regressions: validating without chapter text logs *skipped* (`passed` NULL), never failed; schema migration preserves old-format `validation_log` rows; CLI warns loudly when `--chapters` is omitted. |
 | `test_coach` | 6 | Pure coach functions match spec: `list_exercises` pagination, `get_exercise` details, `log_completion`, `next_exercise` = first incomplete. |
+| `test_coach_prompt` | 7 | The card-comment prompt: the card type's `coach_instruction`, grounding in the card's own book (never the pinned feed book), `n ± 1` neighbor passages, a missing `passage_id` falling back to the quote, the thread appearing once, the 6,000-character context cap, and an unknown card. No model call. |
+| `test_comments_api` | 13 | Comment routes with a stub provider: the stored comment is the first SSE event and `responded_at` is set; a failed reply keeps the comment and removes the coach bubble; retry stores one reply, 409 when there is none; empty 400, too long 413, unknown card 404; two posts make one thread; reply reactions round-trip, 400 on a user comment, 404 unknown; the feed carries `comment_count`/`recent`/`answered`. |
 | `test_mcp_server` | 5 | The coach functions as registered MCP tools: list, natural-language search, get, complete + progress, due + key ideas. |
 | `test_multibook` | 4 | Registry idempotent with stable IDs; search isolates by book; cross-book grouping only when asked. Empty `book_ids` list still crashes (`KANBAN.md` D5). |
 | `test_scheduler` | 6 | Real `fsrs` library used properly (`Scheduler`, `review_card`, `Card` to/from dict, `Rating` map) — no hand-rolled math; card state persists as JSON; due list ordered; default rating Good per spec. `review_exercise` on a bad ID still writes orphans (`KANBAN.md` D6). |

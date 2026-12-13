@@ -12,7 +12,7 @@
   slot, and `CardContext`.
 - card-types-v1 provides `spec(type).comment_hint` and
   `spec(type).coach_instruction`.
-- book-model-v1 provides `passages(id, book_id, section_id, ord, text, …)` and
+- book-model-v1 provides `passages(id, book_id, section_idx, n, text, …)` and
   `passages_fts`.
 
 ## Goals / Non-Goals
@@ -96,7 +96,7 @@ sequenceDiagram
 3. Context block, in order:
    - The card and its source: book title, chapter title, type, title, content
      JSON, quote.
-   - The card's passage and the passages at `ord ± 1` in the same section.
+   - The card's passage and the passages at `n ± 1` in the same section.
      When `passage_id` no longer exists, use the quote only.
    - The top 3 `passages_fts` hits for the latest user comment, in the card's
      book, minus passages already listed.

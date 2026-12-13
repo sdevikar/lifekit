@@ -82,8 +82,8 @@ MUST stay within 6,000 characters.
 - **THEN** every passage in the prompt comes from `atomic`
 
 #### Scenario: Neighbor passages
-- **WHEN** the card's passage has `ord` 7 in its section
-- **THEN** the prompt holds the passages with `ord` 6, 7, and 8 of that section
+- **WHEN** the card's passage has `n` 7 in its section
+- **THEN** the prompt holds the passages with `n` 6, 7, and 8 of that section
 
 #### Scenario: Missing passage
 - **WHEN** the card's `passage_id` no longer exists

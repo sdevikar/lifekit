@@ -45,7 +45,7 @@ Use the `skill` tool when a task matches. The ones that matter here:
 |-------|---------|-------|
 | Run the app | `lifekit ui` | Feed API `127.0.0.1:8765` + Next.js `127.0.0.1:3783`, localhost only. Always rebuilds Next.js. |
 | Run the app (alt) | `./deploy_local.sh` / `--stop` / `--dev` | Feed `:8765`, web `:3000` (`NEXT_PORT`). Auto-copies dogfood DB if missing. |
-| Ingest a book | `python -m lifekit.store --pdf <path>` | Or `make ingest PDF=<path>`. Slice 2 adds `lifekit ingest <file>`; slice 6 removes this path. |
+| Ingest a book | `lifekit ingest <file>` | Or `make ingest PDF_PATH=<path>`: `structure → items → cards`. |
 | MCP server | `python -m lifekit.mcp.server` | FastMCP stdio. Or `make serve`. |
 | Plan forge | `python -m lifekit.plan_forge.forge --intent "..."` | Or `make forge INTENT="..."`. |
 | Init DB | `python -m lifekit.db.schema` or `init_db()` | `~/.lifekit/lifekit.db` (`$LIFEKIT_DB`). Idempotent + migrates. |
@@ -77,9 +77,9 @@ Package manager is `uv` (`uv.lock`).
 - **Lint:** `make lint` runs `py_compile` over `lifekit/**/*.py`. There is
   **no ruff/black/typecheck** configured — don't invent them.
 - **Frontend:** `cd frontend && npx next build` / `npx eslint`. The
-  `useConversation` regression test runs via `node --experimental-strip-types`
-  against `:3783` (override with `LIFEKIT_UI`). Slice 0 deletes it; slice 6
-  adds a `useComments` test the same way.
+  `useComments` regression test runs with
+  `node --experimental-strip-types test_useComments.mjs`; it fakes the SSE body,
+  so it needs no running server or model.
 
 ## Architecture at a glance
 
@@ -97,16 +97,24 @@ v1 slices change it (`docs/product/ROADMAP.md` → "v1 slices"):
 Update the bullets below in the same commit that lands each slice.
 
 - **Store is the hub:** SQLite at `~/.lifekit/lifekit.db` (or `$LIFEKIT_DB`).
-  Every pillar (pipeline, scheduler, coach tools, feed API, chat) reads/writes
+  Every pillar (pipeline, scheduler, coach tools, feed API, comments) reads/writes
   it; nothing talks behind its back. FSRS resurfacing, scheduling, and state
   live in code — the LLM only writes conversational prose (intent.md →
   non-negotiables).
 - **Feed API:** Flask on `127.0.0.1:8765` (`lifekit.serve.server`, `FeedAPI`;
-  queries in `lifekit/serve/feed.py`). Endpoints: `GET /api/feed?book_id=&after=&before=`
-  and `PUT /api/cards/<id>/reaction`. No default book — with no `book_id` the
-  feed uses the book whose cards changed most recently. The briefing,
-  completions, and idea-signal routes are gone (feed-v1). `/api/*` is rewritten
-  through Next.js.
+  feed queries in `lifekit/serve/feed.py`). Endpoints: `GET /api/feed?book_id=&after=&before=`,
+  `PUT /api/cards/<id>/reaction`, `GET|POST /api/cards/<id>/comments`,
+  `POST /api/cards/<id>/comments/retry`, and
+  `PUT /api/messages/<id>/reaction`. One thread per card, stored before the
+  model call; a failed reply keeps the comment and offers Retry. No default
+  book — with no `book_id` the feed uses the book whose cards changed most
+  recently. `/api/*` is rewritten through Next.js.
+- **Coach grounding:** `lifekit/serve/coach.py` builds the reply prompt from the
+  card's own book: card content and quote, its `passages` neighbors
+  (`section_idx`, `n ± 1`), the top 3 `passages_fts` hits, and the thread. The
+  context block is capped at 6,000 characters.
+- **Comments:** `lifekit/serve/comments.py` owns thread creation, storing a
+  comment, marking the card responded, retry, and reply reactions.
 - **UI:** `frontend/`, Next.js 16 App Router + Tailwind. Serves `:3783`.
 - **Pipeline (offline):** `split → extract → reduce → validate`, each gated by
   evals. Never sees the user. See `docs/arch/README.md` for the data-flow diagram.

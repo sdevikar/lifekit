@@ -8,6 +8,14 @@ export interface FeedBook {
 
 export type Reaction = "like" | "dislike" | null;
 
+export interface Comment {
+  id: number;
+  role: "user" | "coach";
+  text: string;
+  reaction: Reaction;
+  created_at: string;
+}
+
 export interface FeedCard {
   id: string;
   type: string;
@@ -16,6 +24,9 @@ export interface FeedCard {
   position: number;
   reaction: Reaction;
   comment_hint: string;
+  comment_count: number;
+  recent: Comment[];
+  answered: boolean;
 }
 
 export interface FeedPage {

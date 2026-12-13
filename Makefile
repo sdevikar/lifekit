@@ -13,10 +13,10 @@ bootstrap:
 
 ingest:
 	@if [ -z "$(PDF_PATH)" ]; then \
-		echo "Error: PDF= is required. Usage: make ingest PDF=path/to/book.pdf"; \
+		echo "Error: PDF_PATH= is required. Usage: make ingest PDF_PATH=path/to/book.pdf"; \
 		exit 1; \
 	fi
-	@python -m lifekit.store --pdf $(PDF_PATH)
+	@python -m lifekit ingest $(PDF_PATH)
 
 forge:
 	@if [ -z "$(INTENT)" ]; then \

@@ -35,9 +35,9 @@ flowchart TB
         RAG[Chunk + retrieve]
     end
 
-    subgraph P6["6 · Grounded chat (parked; card comments return in slice 6)"]
+    subgraph P6["6 · Grounded coach comments"]
         direction LR
-        CHAT[Coach conversation]
+        CHAT[Card comment + coach reply]
         LLM[LLM provider<br/>Ollama default]
         CHAT <--> LLM
     end
@@ -56,7 +56,7 @@ flowchart TB
     P5 -->|"grounded context"| P6
     P2 <-->|"conversations table"| P6
     P2 <-->|"cards + card_state out<br/>reactions in"| P7
-    P6 -.->|"parked: no chat page"| P7
+    P6 <-->|"comment in, reply out"| P7
     P8 -.->|"future reads/writes"| P2
 ```
 
@@ -65,12 +65,11 @@ Reading notes:
 - The **store (2)** is the hub: every pillar reads from or writes to it, and
   nothing talks behind its back. That is what makes the pillars independently
   workable — each one's contract is "this shape in, that shape out" of the store.
-- The **UI (7)** never touches scheduling or the LLM directly. Since slice 5 it
-  calls one surface, `/api/feed` plus the reaction route; the server owns the
-  order, the paging, and the state.
-- **Chat (6)** is a thin surface over retrieval (5) + the LLM: it adds
-  conversation state and card seeding, not new knowledge. It is parked until
-  slice 6 brings card comments back in a simpler form.
+- The **UI (7)** never touches scheduling or the LLM directly. It calls the
+  feed API for cards, reactions, and comments; the server owns the order, the
+  paging, the threads, and the state.
+- **Coach comments (6)** are a thin surface over retrieval (5) + the LLM: they
+  add one thread per card, not new knowledge. There is still no chat page.
 - The **pipeline (1)** runs offline, before any of this. It never sees the
   user.
 
@@ -105,6 +104,32 @@ Design rules the wiring enforces:
   starts at the furthest card the reader responded to. Nothing resurfaces.
 - **Reactions are facts, not grades.** They live in `card_state` and
   `card_events`, never in `cards`, so a pipeline run cannot touch them.
+
+## Data flow: a card comment
+
+```mermaid
+sequenceDiagram
+    participant U as Reader
+    participant UI as CommentBox
+    participant API as POST /comments
+    participant DB as SQLite store (2)
+    participant M as Ollama
+
+    U->>UI: writes a comment
+    UI->>API: {text}
+    API->>DB: get-or-create thread, insert comment, set responded_at
+    API-->>UI: first SSE event: the stored comment
+    API->>M: coach prompt (grounded)
+    loop stream
+        M-->>API: chunk
+        API-->>UI: {"delta"}
+    end
+    API->>DB: insert coach message
+    API-->>UI: {"done": true, "reply": {...}}
+```
+
+A model failure ends the stream with `{"error"}`. The comment stays, and
+`POST /api/cards/<id>/comments/retry` replies to the last unanswered comment.
 
 ## D1: Item-extraction pipeline (slice 3)
 
@@ -198,7 +223,9 @@ book has items unless `--replace` is passed.
 
 ## D3: Feed (slice 5)
 
-`lifekit/serve/feed.py` answers both routes; `server.py` only wires them.
+`lifekit/serve/feed.py` answers the feed and card-reaction routes;
+`lifekit/serve/comments.py` answers the comment routes; `server.py` only wires
+them.
 
 ```mermaid
 flowchart LR
@@ -209,13 +236,17 @@ flowchart LR
   X --> R[Renderer cardLibrary]
   F --> B[ReactionBar]
   B -->|PUT reaction| API
-  F --> S[thread slot, card-comments]
+  F --> S[CommentThread + CommentBox]
 ```
 
 | Method | Path | Body | Result |
 |--------|------|------|--------|
 | GET | `/api/feed?book_id=&after=&before=` | – | `{book: {id, title} \| null, total, cards, prev_cursor, next_cursor}` |
 | PUT | `/api/cards/<id>/reaction` | `{value: "like" \| "dislike" \| null}` | `{reaction}`; 404 unknown card; 400 bad value |
+| GET | `/api/cards/<id>/comments` | – | `{messages}` oldest first; 404 unknown card |
+| POST | `/api/cards/<id>/comments` | `{text}` | SSE: stored comment, deltas, then `{done, reply}` or `{error}`; 400 empty, 413 over 8,000 chars, 404 unknown card |
+| POST | `/api/cards/<id>/comments/retry` | – | SSE reply for the last unanswered comment; 409 when there is none |
+| PUT | `/api/messages/<id>/reaction` | `{value: "like" \| "dislike" \| null}` | `{reaction}`; 400 on a user message, 404 unknown message |
 
 - Active cards: not retired, not disliked. A missing `card_state` row means no
   reaction and never responded.
@@ -226,5 +257,25 @@ flowchart LR
 - `card_state` (reaction + `responded_at`) and `card_events` (append-only log)
   live outside `cards` so the cards stage can rewrite rows without touching the
   reader's state. `card_events` feeds the dogfood active-days count.
+- The feed entry carries `comment_count`, the last 2 messages (`recent`), and
+  `answered`, so the page needs no extra request per card.
 - The briefing routes and their helpers are gone. Their tables stay in the
   schema with no readers until a later cleanup.
+
+## D4: Card comments (slice 6)
+
+`lifekit/serve/comments.py` owns threads, comments, retry, and reactions;
+`lifekit/serve/coach.py` builds the prompt; `server.py` streams the reply.
+
+- One thread per card: `conversations.card_id` with a unique partial index.
+  Created on the first comment with the card's book and title.
+- The comment is stored and `card_state.responded_at` set before the model
+  call. A failure never deletes it.
+- Grounding uses the card's own book (not the pinned feed book), the card's
+  content and quote, its passage and `n ± 1` neighbors in the same section, the
+  top 3 `passages_fts` hits for the latest comment, and the thread oldest first.
+  The context block is capped at 6,000 characters; FTS hits are cut first.
+- Coach replies render through the OpenUI chat library; user comments render
+  as markdown. `AuthorAnswer` opens when `CardContext.answered` turns true.
+- The `python -m lifekit.store` ingest path is removed. `book_chunks` and
+  `chapters` stay in the schema, frozen; `lifekit ingest` is the only ingest.

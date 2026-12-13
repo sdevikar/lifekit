@@ -33,6 +33,42 @@ def _exists(conn, book_id, sql_tail, position):
     return row is not None
 
 
+def _comment_meta(conn, card_ids: list[str]) -> dict:
+    """comment_count, last 2 messages, and answered, for the page's cards."""
+    if not card_ids:
+        return {}
+    marks = ",".join("?" for _ in card_ids)
+    rows = conn.execute(
+        f"""SELECT conv.card_id, m.id, m.role, m.text, m.reaction, m.created_at,
+                   COUNT(*) OVER (PARTITION BY conv.card_id) AS n,
+                   ROW_NUMBER() OVER (PARTITION BY conv.card_id ORDER BY m.id DESC) AS rn
+            FROM conversations conv
+            JOIN messages m ON m.conversation_id = conv.id
+            WHERE conv.card_id IN ({marks})""",
+        card_ids,
+    ).fetchall()
+    meta: dict = {}
+    for card_id, mid, role, text, reaction, created_at, n, rn in rows:
+        entry = meta.setdefault(
+            card_id, {"comment_count": n, "recent": [], "answered": False}
+        )
+        if role == "user":
+            entry["answered"] = True
+        if rn <= 2:
+            entry["recent"].append(
+                {
+                    "id": mid,
+                    "role": role,
+                    "text": text,
+                    "reaction": reaction,
+                    "created_at": created_at,
+                }
+            )
+    for entry in meta.values():
+        entry["recent"].reverse()
+    return meta
+
+
 def feed_page(
     conn: sqlite3.Connection,
     book_id: str | None = None,
@@ -92,6 +128,7 @@ def feed_page(
             ).fetchall()
 
     hints = load_card_types()
+    meta = _comment_meta(conn, [row[0] for row in rows])
     cards = [
         {
             "id": row[0],
@@ -101,6 +138,9 @@ def feed_page(
             "position": row[4],
             "reaction": row[5],
             "comment_hint": hints[row[1]]["comment_hint"],
+            "comment_count": meta.get(row[0], {}).get("comment_count", 0),
+            "recent": meta.get(row[0], {}).get("recent", []),
+            "answered": meta.get(row[0], {}).get("answered", False),
         }
         for row in rows
     ]

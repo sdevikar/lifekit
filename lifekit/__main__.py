@@ -4,7 +4,7 @@ Subcommands:
   lifekit ui   — start the feed API + Next.js app (localhost only)
   lifekit config — view/set LLM provider config
 
-Other modules use `python -m lifekit.<submodule>` directly (store, mcp, etc).
+Other modules use `python -m lifekit.<submodule>` directly (mcp, etc).
 """
 
 import sys
@@ -16,8 +16,8 @@ def main() -> int:
         print(
             "LifeKit — usage:\n"
             "  lifekit ui        Start the feed API + web UI\n"
+            "  lifekit ingest    Ingest a book (structure → items → cards)\n"
             "  lifekit config    View or set LLM provider config\n"
-            "  python -m lifekit.store    Extract book chapters\n"
             "  python -m lifekit.mcp.server   Run the MCP server\n"
         )
         return 0

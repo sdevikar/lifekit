@@ -129,9 +129,13 @@ def test_entry_shape():
     entry = page["cards"][0]
     assert set(entry) == {
         "id", "type", "title", "card_ui", "position", "reaction", "comment_hint",
+        "comment_count", "recent", "answered",
     }
     assert entry["reaction"] is None
     assert entry["comment_hint"] == "How did it go today?"
+    assert entry["comment_count"] == 0
+    assert entry["recent"] == []
+    assert entry["answered"] is False
 
 
 def test_dislike_and_undo():

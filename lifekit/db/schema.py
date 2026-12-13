@@ -362,6 +362,7 @@ def init_db(db_path: str | Path | None = None) -> sqlite3.Connection:
     conn.executescript(TRIGGERS)
     _migrate_validation_log_nullable_passed(conn)
     _migrate_cards_v1(conn)
+    _migrate_card_threads(conn)
     conn.execute(
         "CREATE INDEX IF NOT EXISTS cards_feed ON cards(book_id, retired_at, position)"
     )
@@ -455,6 +456,23 @@ def _migrate_cards_v1(conn: sqlite3.Connection) -> None:
         """)
     finally:
         conn.execute(f"PRAGMA foreign_keys = {'ON' if fk_was_on else 'OFF'}")
+
+
+def _migrate_card_threads(conn: sqlite3.Connection) -> None:
+    """One comment thread per card, and a reaction on coach replies."""
+    conv_cols = {r[1] for r in conn.execute("PRAGMA table_info(conversations)").fetchall()}
+    if "card_id" not in conv_cols:
+        conn.execute("ALTER TABLE conversations ADD COLUMN card_id TEXT")
+    conn.execute(
+        """CREATE UNIQUE INDEX IF NOT EXISTS conversations_card
+           ON conversations(card_id) WHERE card_id IS NOT NULL"""
+    )
+    msg_cols = {r[1] for r in conn.execute("PRAGMA table_info(messages)").fetchall()}
+    if "reaction" not in msg_cols:
+        conn.execute(
+            """ALTER TABLE messages ADD COLUMN reaction TEXT
+               CHECK(reaction IN ('like','dislike'))"""
+        )
 
 
 # Module-level singleton for convenience
