@@ -33,6 +33,8 @@ def _view():
     file_cfg = _read_config_file()
     print(f"provider : {cfg.provider}  ({cfg.provider_source})")
     print(f"model    : {cfg.model}  ({cfg.model_source})")
+    if cfg.base_url:
+        print(f"base_url : {cfg.base_url}")
     key_set = bool(os.environ.get("OPENROUTER_API_KEY"))
     print(f"OPENROUTER_API_KEY: {'set' if key_set else 'not set'}")
     print(f"config file: {CONFIG_PATH} ({'exists' if CONFIG_PATH.exists() else 'missing'})")

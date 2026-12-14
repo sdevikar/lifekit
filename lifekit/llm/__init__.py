@@ -9,6 +9,7 @@ Usage:
 """
 from lifekit.llm.base import LLMProvider
 from lifekit.llm.config import LLMConfig, resolve_config
+from lifekit.llm.lemonade_provider import LemonadeProvider
 from lifekit.llm.ollama_provider import OllamaProvider
 from lifekit.llm.openrouter_provider import OpenRouterProvider
 
@@ -17,6 +18,7 @@ __all__ = [
     "LLMConfig",
     "resolve_config",
     "get_provider",
+    "LemonadeProvider",
     "OllamaProvider",
     "OpenRouterProvider",
 ]
@@ -27,6 +29,8 @@ def get_provider(config: LLMConfig | None = None) -> LLMProvider:
     config = config or resolve_config()
     if config.provider == "ollama":
         return OllamaProvider()
+    if config.provider == "lemonade":
+        return LemonadeProvider(base_url=config.base_url)
     if config.provider == "openrouter":
         return OpenRouterProvider(api_key=config.api_key, model=config.model)
     raise ValueError(f"Unknown provider {config.provider!r}")

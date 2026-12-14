@@ -49,7 +49,7 @@ Use the `skill` tool when a task matches. The ones that matter here:
 | MCP server | `python -m lifekit.mcp.server` | FastMCP stdio. Or `make serve`. |
 | Plan forge | `python -m lifekit.plan_forge.forge --intent "..."` | Or `make forge INTENT="..."`. |
 | Init DB | `python -m lifekit.db.schema` or `init_db()` | `~/.lifekit/lifekit.db` (`$LIFEKIT_DB`). Idempotent + migrates. |
-| LLM provider config | `lifekit config` | Ollama default + OpenRouter. Never stores keys. Order: CLI > env > `~/.lifekit/config.json` > defaults. |
+| LLM provider config | `lifekit config` | Ollama default, Lemonade (`Ornith-1.5-9B-Loom` on `:13305`) and OpenRouter. Never stores keys. Order: CLI > env > `~/.lifekit/config.json` > defaults. |
 | Regenerate OpenUI artifacts | `cd frontend && npm run gen:openui` | Writes `lifekit/serve/openui_prompt.py` and `lifekit/cards/openui_card_schema.json` with a source hash; `npx` downloads `tsx` on demand. |
 | Items stage | `lifekit ingest --book <id> --from items` | Runs typed extraction (windows, consolidation, judge) on body sections. Long run; uses home Ollama over Tailscale. |
 | Cards stage | `lifekit ingest --book <id> --from cards` | Builds stored cards and question cards from kept items. Reuses unchanged questions; `--force` regenerates. |

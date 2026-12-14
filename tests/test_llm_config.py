@@ -17,7 +17,7 @@ from lifekit.llm.config import (
 
 @pytest.fixture()
 def clean_env(monkeypatch, tmp_path):
-    for var in ("LIFEKIT_PROVIDER", "LIFEKIT_MODEL", "OLLAMA_MODEL", "OPENROUTER_API_KEY"):
+    for var in ("LIFEKIT_PROVIDER", "LIFEKIT_MODEL", "OLLAMA_MODEL", "OPENROUTER_API_KEY", "LEMONADE_BASE_URL"):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setattr("lifekit.llm.config.CONFIG_PATH", tmp_path / "config.json")
     return tmp_path
@@ -93,3 +93,15 @@ def test_ollama_ignores_missing_openrouter_key(clean_env):
     cfg = resolve_config()
     assert cfg.provider == "ollama"
     assert cfg.api_key is None
+
+
+def test_lemonade_defaults(clean_env):
+    cfg = resolve_config(cli_provider="lemonade")
+    assert cfg.model == "Ornith-1.5-9B-Loom"
+    assert cfg.base_url == "http://127.0.0.1:13305/api/v1"
+    assert cfg.api_key is None
+
+
+def test_lemonade_base_url_env(clean_env, monkeypatch):
+    monkeypatch.setenv("LEMONADE_BASE_URL", "http://127.0.0.1:9000/api/v1")
+    assert resolve_config(cli_provider="lemonade").base_url == "http://127.0.0.1:9000/api/v1"

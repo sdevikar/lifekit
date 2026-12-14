@@ -5,7 +5,7 @@ Resolution order (highest precedence first):
 1. CLI flags (``--provider`` / ``--model``)
 2. Environment variables (``LIFEKIT_PROVIDER`` / ``LIFEKIT_MODEL``; legacy
    ``OLLAMA_MODEL`` still honored for the Ollama provider; ``OPENROUTER_API_KEY``
-   for the OpenRouter provider)
+   for the OpenRouter provider; ``LEMONADE_BASE_URL`` for the Lemonade provider)
 3. Config file ``~/.lifekit/config.json`` (keys: ``provider``, ``model``).
    Never stores API keys.
 4. Defaults: ``ollama`` / ``qwen4:35b-a3b``.
@@ -20,10 +20,12 @@ from typing import Any
 
 CONFIG_PATH = Path.home() / ".lifekit" / "config.json"
 
-SUPPORTED_PROVIDERS = ("ollama", "openrouter")
+SUPPORTED_PROVIDERS = ("ollama", "lemonade", "openrouter")
 
 DEFAULT_PROVIDER = "ollama"
 DEFAULT_OLLAMA_MODEL = "qwen4:35b-a3b"
+DEFAULT_LEMONADE_MODEL = "Ornith-1.5-9B-Loom"
+DEFAULT_LEMONADE_BASE_URL = "http://127.0.0.1:13305/api/v1"
 
 KEY_LIKE_NAMES = ("key", "api_key", "apikey", "token", "secret", "password")
 
@@ -35,6 +37,7 @@ class LLMConfig:
     provider_source: str = "default"
     model_source: str = "default"
     api_key: str | None = field(default=None, repr=False)
+    base_url: str | None = None
 
 
 def _read_config_file() -> dict[str, Any]:
@@ -47,6 +50,8 @@ def _read_config_file() -> dict[str, Any]:
 def _provider_default_model(provider: str) -> str | None:
     if provider == "ollama":
         return DEFAULT_OLLAMA_MODEL
+    if provider == "lemonade":
+        return DEFAULT_LEMONADE_MODEL
     return None  # openrouter: model must be explicit (no invented slug)
 
 
@@ -106,6 +111,11 @@ def resolve_config(
         provider_source=provider_source,
         model_source=model_source,
         api_key=api_key,
+        base_url=(
+            os.environ.get("LEMONADE_BASE_URL", DEFAULT_LEMONADE_BASE_URL)
+            if provider == "lemonade"
+            else None
+        ),
     )
 
 

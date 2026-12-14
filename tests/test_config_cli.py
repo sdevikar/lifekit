@@ -15,7 +15,7 @@ import lifekit.config.__main__ as config_cli
 def isolated(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(config_cli, "CONFIG_PATH", tmp_path / "config.json")
     monkeypatch.setattr("lifekit.llm.config.CONFIG_PATH", tmp_path / "config.json")
-    for var in ("LIFEKIT_PROVIDER", "LIFEKIT_MODEL", "OLLAMA_MODEL", "OPENROUTER_API_KEY"):
+    for var in ("LIFEKIT_PROVIDER", "LIFEKIT_MODEL", "OLLAMA_MODEL", "OPENROUTER_API_KEY", "LEMONADE_BASE_URL"):
         monkeypatch.delenv(var, raising=False)
     return tmp_path, capsys
 

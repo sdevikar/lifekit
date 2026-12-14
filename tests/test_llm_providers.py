@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from lifekit.llm import get_provider
 from lifekit.llm.base import LLMProvider
 from lifekit.llm.config import resolve_config
+from lifekit.llm.lemonade_provider import LemonadeProvider
 from lifekit.llm.ollama_provider import OllamaProvider
 from lifekit.llm.openrouter_provider import OpenRouterProvider
 
@@ -96,7 +97,7 @@ def test_openrouter_provider_without_key_raises():
 
 
 def test_factory_returns_ollama_by_default(monkeypatch, tmp_path):
-    for var in ("LIFEKIT_PROVIDER", "LIFEKIT_MODEL", "OLLAMA_MODEL", "OPENROUTER_API_KEY"):
+    for var in ("LIFEKIT_PROVIDER", "LIFEKIT_MODEL", "OLLAMA_MODEL", "OPENROUTER_API_KEY", "LEMONADE_BASE_URL"):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setattr("lifekit.llm.config.CONFIG_PATH", tmp_path / "config.json")
 
@@ -122,3 +123,20 @@ def test_factory_returns_openrouter(monkeypatch, tmp_path):
 def test_providers_satisfy_protocol():
     assert isinstance(OllamaProvider(client=FakeOllamaClient()), LLMProvider)
     assert isinstance(OpenRouterProvider(api_key="sk-or-x", model="m/x"), LLMProvider)
+    assert isinstance(LemonadeProvider(), LLMProvider)
+
+
+def test_factory_returns_lemonade_with_base_url(monkeypatch, tmp_path):
+    captured = {}
+    monkeypatch.setattr("lifekit.llm.config.CONFIG_PATH", tmp_path / "config.json")
+    monkeypatch.setenv("LEMONADE_BASE_URL", "http://127.0.0.1:13305/api/v1")
+    provider = get_provider(resolve_config(cli_provider="lemonade"))
+    assert isinstance(provider, LemonadeProvider)
+    with patch("urllib.request.urlopen", _fake_urlopen(captured)):
+        provider.chat_json_schema(
+            model="Ornith-1.5-9B-Loom",
+            messages=[{"role": "user", "content": "hi"}],
+            json_schema={"type": "object"},
+            temperature=0.1,
+        )
+    assert captured["request"].full_url == "http://127.0.0.1:13305/api/v1/chat/completions"

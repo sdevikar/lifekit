@@ -25,7 +25,7 @@ APP_URL = "https://github.com/sdevikar/lifekit"
 
 
 class OpenRouterProvider(LLMProvider):
-    def __init__(self, api_key: str | None, model: str | None = None):
+    def __init__(self, api_key: str | None, model: str | None = None, base_url: str | None = None):
         if not api_key:
             raise ValueError(
                 "OpenRouterProvider needs an API key: set OPENROUTER_API_KEY "
@@ -33,6 +33,7 @@ class OpenRouterProvider(LLMProvider):
             )
         self._api_key = api_key
         self._model = model
+        self._base_url = base_url or BASE_URL
 
     def chat_json_schema(
         self,
@@ -56,7 +57,7 @@ class OpenRouterProvider(LLMProvider):
             },
         }
         req = urllib.request.Request(
-            BASE_URL + CHAT_COMPLETIONS_PATH,
+            self._base_url + CHAT_COMPLETIONS_PATH,
             data=json.dumps(body).encode("utf-8"),
             method="POST",
             headers={
@@ -84,7 +85,7 @@ class OpenRouterProvider(LLMProvider):
             "stream": True,
         }
         req = urllib.request.Request(
-            BASE_URL + CHAT_COMPLETIONS_PATH,
+            self._base_url + CHAT_COMPLETIONS_PATH,
             data=__import__("json").dumps(body).encode("utf-8"),
             method="POST",
             headers={
