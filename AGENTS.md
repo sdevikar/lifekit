@@ -83,18 +83,8 @@ Package manager is `uv` (`uv.lock`).
 
 ## Architecture at a glance
 
-This section describes the code on `main` today, which is still the PoC. The
-v1 slices change it (`docs/product/ROADMAP.md` → "v1 slices"):
-
-| Slice | What changes here |
-|-------|-------------------|
-| 0 `feed-only-ui` | The sidebar, the chat pages, and the conversations API go. |
-| 2 `book-model-v1` | `lifekit ingest` and the `sections` and `passages` tables arrive. |
-| 3, 4 | The pipeline becomes `structure → items → cards`. |
-| 5 `feed-v1` | `/api/feed` and card reactions replace the briefing. |
-| 6 `card-comments` | Card comments and coach replies; grounding moves to `lifekit/serve/coach.py`. |
-
-Update the bullets below in the same commit that lands each slice.
+This section describes v1 as it stands on `roadmap-v1` (slices 0–6, not yet
+merged to `main`; `docs/product/ROADMAP.md` → "v1 slices").
 
 - **Store is the hub:** SQLite at `~/.lifekit/lifekit.db` (or `$LIFEKIT_DB`).
   Every pillar (pipeline, scheduler, coach tools, feed API, comments) reads/writes

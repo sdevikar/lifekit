@@ -4,7 +4,7 @@ How the test suite maps onto the code. The suite proves the pipeline is
 *plumbed*, not that it *extracts* — the real-model eval (`qwen4:35b-a3b` on
 home Ollama, ≥90% recall) is the quality gate (results in `evals/`).
 
-193 tests (2026-12-13), 1 pre-existing failure (`test_split_dyl_pdf`, hardcoded VM path —
+196 tests (2026-12-13), 1 pre-existing failure (`test_split_dyl_pdf`, hardcoded VM path —
 `KANBAN.md` P2). There is **no `conftest.py`**; tests skip gracefully when
 fixtures are absent. Zero tests hit a real LLM — all model calls are
 stubbed/mocked.

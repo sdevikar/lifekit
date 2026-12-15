@@ -8,13 +8,13 @@ when to look at it again.
 - The work items (slices) and their status are in [`KANBAN.md`](KANBAN.md).
 - The assumptions with IDs are in [`ASSUMPTIONS.md`](ASSUMPTIONS.md).
 
-Last revised 2026-11-27: the feed-and-comments decision (D1–D10 below).
+Last revised 2026-12-14: v1 shipped.
 
 ## The stages at a glance
 
 ```mermaid
 flowchart LR
-  S0[0. PoC<br/>done] --> S1[1. v1<br/>feed + comments]
+  S0[0. PoC<br/>done] --> S1[1. v1<br/>done]
   S1 --> DF[Dogfood<br/>14 days]
   DF --> S2[2. v2<br/>+ button, worksheet]
   S2 --> S3[3. v3<br/>model-written cards]
@@ -24,8 +24,8 @@ flowchart LR
 | Stage | What the user gets | Status |
 |-------|--------------------|--------|
 | 0. PoC | A pipeline that pulls exercises and ideas out of a PDF, coach tools, scheduling, and a first feed and chat. | Done 2026-10 |
-| 1. v1 | One book as a feed of cards. A comment thread under each card. The coach replies to every comment. Like and dislike on cards and on coach replies. | **Current** |
-| Dogfood | Daily real use of v1. Nothing new is designed until it ends. | Next |
+| 1. v1 | One book as a feed of cards. A comment thread under each card. The coach replies to every comment. Like and dislike on cards and on coach replies. | **Done 2026-12-14** — on `roadmap-v1`, not yet merged |
+| Dogfood | Daily real use of v1. Nothing new is designed until it ends. | Next — three browser checks still open (KANBAN → Now) |
 | 2. v2 | A "+" button to post a journal entry or check-in that is not tied to a card. A worksheet card type with a small form. | After dogfood |
 | 3. v3 | The model writes the card layout itself, in OpenUI, so a card can hold richer content such as an animation. | Later |
 | 4. v4 | Share a card, with its quote and your thread, to an external chat app such as ChatGPT. | Later |
@@ -70,18 +70,18 @@ The app is one column of cards. The phone and the desktop look the same.
 
 | # | Slice | Proposal |
 |---|-------|----------|
-| 0 | Feed-only UI: remove the sidebar, the chat pages, the journal page, and the free-chat API | `openspec/changes/feed-only-ui/` |
+| 0 | Feed-only UI: remove the sidebar, the chat pages, the journal page, and the free-chat API | `openspec/changes/archive/2026-11-27-feed-only-ui/` |
 | 1 | Card types: the five types, their fields, and what a comment means on each | `openspec/changes/card-types-v1/` |
 | 2 | Book model: PDF and EPUB become sections and passages; `lifekit ingest` | `openspec/changes/book-model-v1/` |
-| 3 | Item extraction: typed, grounded, de-duplicated items with a usefulness check | `openspec/changes/item-extraction-v2/` |
-| 4 | Card generation: items become stored cards with stable ids and code-built OpenUI | `openspec/changes/card-generation/` |
+| 3 | Item extraction: typed, grounded, de-duplicated items with a usefulness check | `openspec/changes/archive/2026-12-04-item-extraction-v2/` |
+| 4 | Card generation: items become stored cards with stable ids and code-built OpenUI | `openspec/changes/archive/2026-12-12-card-generation/` |
 | 5 | Feed: the cards in reading order, reactions, and "start where you left off" | `openspec/changes/feed-v1/` |
 | 6 | Card comments: a thread per card, coach replies, reactions on replies | `openspec/changes/card-comments/` |
 
-Slice 0 comes first, so every later slice builds on a feed-only layout.
-Slices 1 and 2 can then run in parallel. Each later slice needs the one
-before it. From slice 0 until slice 6, the app has no way to talk to the
-coach. That gap is accepted for one dogfood user.
+All seven slices are implemented on `roadmap-v1`. Slice 0 came first, so every
+later slice builds on a feed-only layout; slices 1 and 2 ran in parallel. The
+app had no way to talk to the coach from slice 0 until slice 6; that gap is
+closed.
 
 ## Decisions and their reasons
 
@@ -328,7 +328,7 @@ Each decision has four parts:
 
 ## Dogfood exit check
 
-Draft. Decide it when card-comments (slice 6) is done, before dogfood starts.
+Draft. v1 is done, so this is decided now, before dogfood starts.
 
 - The user opens the feed on at least 10 of 14 days.
 - At most 20% of the cards the user reacted to get a dislike.

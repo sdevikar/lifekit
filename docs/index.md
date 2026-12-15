@@ -20,7 +20,7 @@ Change mechanics (not docs, but adjacent):
 - [`.agents/intent.md`](../.agents/intent.md) — the standing vision. Read this
   first; on any conflict with other docs, it wins. (`.claude/intent.md`
   symlinks to it.)
-- [`openspec/`](../openspec/) — `changes/<step-slug>/` holds proposal → tasks → implement; finished or retired work moves to `archives/` ([index](../openspec/archives/README.md)).
+- [`openspec/`](../openspec/) — `changes/<step-slug>/` holds proposal → tasks → implement; finished or retired work moves to `changes/archive/<date>-<slug>/` ([index](../openspec/archives/README.md)).
 - [`.devflow/handoffs/`](../.devflow/handoffs/) — session handoffs. Read the newest one to pick up work.
 
 **Docs stay true:** whoever merges a change updates `product/KANBAN.md` (and `product/ASSUMPTIONS.md` when its log changes) in the same commit.

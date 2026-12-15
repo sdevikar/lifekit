@@ -27,77 +27,51 @@ date in [`openspec/archives/README.md`](../../openspec/archives/README.md).
 
 ## Current state
 
-Stage **v1** (`ROADMAP.md`): one book as a feed of cards, with a comment
-thread under each card, coach replies, and reactions. Slices 0–2 have landed
-and slice 3's implementation is on `roadmap-v1`; the feed still renders the old
-briefing until slice 5. The State column names the slice that removes or
-replaces a row.
+Stage **v1** (`ROADMAP.md`) is done: one book as a feed of cards, with a
+comment thread under each card, coach replies, and reactions. Slices 0–6 are
+on `roadmap-v1` and are not merged to `main` yet. Dogfood is next, once three
+browser checks pass (see Now). The State column names the slice that landed
+each row.
 
 | Area | State |
 |------|-------|
-| Book pipeline (splitter → extraction → reduce → validation) | ✅ Shipped. Slice 2 (`structure`) and slice 3 (`items`) are done; slice 4 (`cards`) replaces the last old stage. |
+| Book pipeline (splitter → extraction → reduce → validation) | ✅ Shipped. Slices 2–4: the pipeline is `structure → items → cards`. |
 | Coach tools (`list` / `get` / `log completion` / `next` + search, due, ideas, progress) | ✅ Shipped in `lifekit/coach.py` and registered as MCP tools in `lifekit/mcp/server.py` |
 | Multi-book registry | ✅ Shipped |
 | FSRS scheduling | ✅ Shipped |
 | LLM provider config (Ollama default + OpenRouter, `lifekit config` CLI) | ✅ Shipped |
-| Feed API (`lifekit.serve.server`, Flask, localhost `:8765`) | ✅ Shipped — briefing, completions, idea-signals. Slice 0 removed the conversation routes; slice 5 replaces the briefing with `/api/feed`. |
-| Feed UI (Next.js, `frontend/`) | ✅ Shipped — briefing cards + conversation view, `/api/*` rewrites, `experimental.proxyTimeout` raised for slow local models. Slice 5 replaces the briefing cards. |
+| Feed API (`lifekit.serve.server`, Flask, localhost `:8765`) | ✅ Shipped — `/api/feed`, card and reply reactions, comment threads with retry. The briefing, completions, and idea-signal routes are gone. |
+| Feed UI (Next.js, `frontend/`) | ✅ Shipped — one column of cards, a thread per card, `/api/*` rewrites, `experimental.proxyTimeout` raised for slow local models. |
 | Dark theme | ✅ Shipped 2026-09-29 — `light-dark()` tokens, `ThemeToggle`, pre-paint script |
-| Sidebar, chat, and journal placeholder | ✅ Removed 2026-11-27 by slice 0 `feed-only-ui` (archived). Slice 6 brings the coach back as card comments. |
+| Sidebar, chat, and journal placeholder | ✅ Removed 2026-11-27 by slice 0 `feed-only-ui` (archived). The coach is back as card comments (slice 6). |
 | UI design language overhaul | ✅ Shipped 2026-09-30 — every component on the `--lk-*` tokens, no colour literals. `DESIGN.md` now holds the rules. |
 | Settings tab | ✅ Removed with the sidebar in slice 0. |
 | `lifekit ui` serve command | ✅ Shipped — boots feed API + Next.js production, localhost only; always rebuilds the frontend |
 | Full-book extraction eval (20-exercise ground truth) | ✅ Done — `qwen3.8:27b-q8_0` on home Ollama, 17/17 chapters, recall 19/20 (95%), conditional pass; `evals/step2-recall-qwen3.8-27b-q8_0/` |
 | DYL product ingest (dogfood data) | ✅ Done — old PoC: 144 exercises, 875 key ideas, 142/144 grounded. The v1 items run (`qwen3.8:27b-q4_K_M`) produced 3,852 candidate rows / 547 kept; eval pending (D11, D12). |
-| Phone access (workstation) | 📋 Changing — the v1 items DB is now `~/.lifekit/lifekit.db`; run `lifekit ui` and open the workstation's tailnet IP on port **3783**. Do **not** copy `dogfood/lifekit.db` over it (that is PoC data). The old briefing page renders empty until slices 4–5 land. |
-| Test suite | ✅ 160 collected tests (2026-12-06), 1 known fail (`test_split_dyl_pdf`, P2). Run with `PYTHONPATH=. uv run pytest tests/ -q`; if imports fail, run `uv sync`. See [`../arch/testing.md`](../arch/testing.md) |
+| Phone access (workstation) | 📋 Changing — the v1 DB is `~/.lifekit/lifekit.db`; run `lifekit ui` and open the workstation's tailnet IP on port **3783**. Do **not** copy `dogfood/lifekit.db` over it (that is PoC data). The phone layout is one of the open browser checks. |
+| Test suite | ✅ 196 collected tests (2026-12-13), 1 known fail (`test_split_dyl_pdf`, P2). Run with `PYTHONPATH=. uv run pytest tests/ -q`; if imports fail, run `uv sync`. See [`../arch/testing.md`](../arch/testing.md) |
 
 ## Now / In progress
 
-- **`feed-v1`** (slice 5) — next; the live DB already has 133 cards.
-- **`ingest-integrity`** — implemented 2026-12-05; ready to archive.
-- **`quote-grounding-citations`** — unblocked by the closed gate; decide whether
-  the UI needs highlight offsets.
+- **Dogfood** — next. Starts once the three open browser checks pass:
+  `feed-v1` 2.3, `card-comments` 2.2 and 2.4.
+- **`roadmap-v1` → `main`** — PR not opened yet.
+- **Archive after merge:** `feed-v1`, `card-comments`, `card-type-icons`,
+  `lemonade-provider`.
+- **`quote-grounding-citations`** — decide whether the UI needs highlight
+  offsets; not needed for dogfood.
 
 ## Upcoming
 
-### v1 — card feed for one book
-
-**Problem.** The dogfood feed for `dyl` is not useful:
-
-- `_resurfaced_idea` and `_fading_ideas` select `ORDER BY id LIMIT …`, so the
-  feed always shows the Dedication and Contents ideas.
-- Front matter and back matter are extracted like chapters (Dedication 3
-  ideas, Contents 2, Notes 12, Acknowledgments 10).
-- 875 key ideas and 144 exercises exist for one book. Many exercises repeat
-  (Odyssey Plans about 8 times, Good Time Journal about 10 times), because
-  sectioned extraction (A22) splits a chapter into 3000-char sections and
-  dedupe compares titles only.
-- Some "exercises" come from anecdotes, not from instructions.
-
-**v1 goal.** One book. Every card in the feed is useful and has a type. The
-user responds to a card with a comment or a reaction. The coach replies to
-every comment. The reasons are in `ROADMAP.md` (D1–D15).
-
-Build order. Each slice can be tested on its own. Each proposal has an "After this slice"
-section that says what works and what is not there yet:
-
-Slices 0–3 are done or in progress; 4–6 remain.
-
-| # | Slice | Proposal | Depends on | Status |
-|---|-------|----------|------------|--------|
-| 4 | Card generation: one card per item; code builds the OpenUI program; stable ids; question cards | `card-generation/` | 1, 3 | Done 2026-12-06 |
-| 5 | Feed: cards in reading order, like and dislike, start where you left off | `feed-v1/` | 0, 4 | Draft |
-| 6 | Card comments: a thread per card, a coach reply to every comment, reactions on replies | `card-comments/` | 5 | Draft |
-
-### v1 polish — after the first working feed
+### v1 polish — after dogfood shows the need
 
 Drafts from the 2026-12-06 usefulness review. Neither is needed for the first
-working feed.
+working feed, so both wait for dogfood.
 
 | Change | Covers | Status |
 |--------|--------|--------|
-| `card-deck-ui` | Stack related cards, flip through them, last card asks for a response | Draft 2026-12-06 — after slices 5–6 |
+| `card-deck-ui` | Stack related cards, flip through them, last card asks for a response | Draft 2026-12-06 — after dogfood |
 | `card-deck-aggregation` | Decide what makes a deck (no code) | Draft 2026-12-06 — blocks real `deck_id` generation |
 
 ### v1 hardening — items and ingest
@@ -109,7 +83,7 @@ or a table rebuild; the existing `dyl` database is preserved.
 |--------|--------|--------|
 | `fix-item-duplication` | One stored row per candidate; correct `merged_into`; exact-key guard | **Approved 2026-12-04** |
 | `item-extraction-prompt-alignment` | Prompt states the required content fields (`why_it_matters`, 80-word body, cadence, reflect prompt) | **Approved 2026-12-04** |
-| `ingest-integrity` | FTS delete/update triggers, safe structure re-ingest, section references | **Implemented 2026-12-05** — abort by default, `--replace` to proceed; pending archive |
+| `ingest-integrity` | FTS delete/update triggers, safe structure re-ingest, section references | **Archived 2026-12-12** — abort by default, `--replace` to proceed |
 | `item-quality-guards` | One kept row per repeated idea; clear-content guard; labeler shows the card's fields | Draft 2026-12-06 — from the usefulness review; applies on the next items run |
 | `quote-grounding-citations` | Section-wide grounding; end passage and quote offsets | Draft — deferred until after the gate |
 
@@ -341,11 +315,15 @@ channels, and Langfuse observability were deliberately excluded.
 
 | Slice | Shipped | Notes |
 |-------|---------|-------|
-| Slice 4 — `card-generation` | 2026-12-06 | `cards` table (guarded migration), code-built OpenUI layouts per type, stable UUIDv5 ids, question cards (reuse + `--force`), retirement, card library and parse check; `lifekit ingest --from cards`; 159 tests pass. Live `dyl` run: 133 cards (60 insight, 54 practice, 13 question, 5 habit, 1 reflect), 427 collisions from the pre-fix items run. |
+| Slice 6 — `card-comments` | 2026-12-13 | Thread per card; comment stored before the model call; Retry keeps the comment; reply reactions; coach grounding in `lifekit/serve/coach.py`. Browser checks 2.2 and 2.4 still open. Archive after merge. |
+| Slice 5 — `feed-v1` | 2026-12-07 | `/api/feed`, card like/dislike with undo, "start where you left off", header count and "show earlier cards"; daily briefing, completions, and idea-signal routes removed; 14 feed API tests. Browser check 2.3 still open. Archive after merge. |
+| LLM provider — `lemonade-provider` | 2026-12-13 | Lemonade at `127.0.0.1:13305`, model `Ornith-1.5-9B-Loom`, reuses the OpenRouter transport; runtime config switched; one coach reply proven end to end. Archive after merge. |
+| Card type icons — `card-type-icons` | 2026-12-12 | Inline SVG glyph per card type in the card badge. Archive after merge. |
+| Slice 4 — `card-generation` | 2026-12-06 | `cards` table (guarded migration), code-built OpenUI layouts per type, stable UUIDv5 ids, question cards (reuse + `--force`), retirement, card library and parse check; `lifekit ingest --from cards`; 159 tests pass. Live `dyl` run: 133 cards (60 insight, 54 practice, 13 question, 5 habit, 1 reflect), 427 collisions from the pre-fix items run. Archived at `../../openspec/changes/archive/2026-12-12-card-generation/`. |
 | Slice 3 — `item-extraction-v2` | 2026-12-04 | `items` table + stage; typed extraction (windows with overlap, 3-attempt retry), content validation, quote anchoring, chapter/book consolidation, usefulness judge; `lifekit eval usefulness label|report`; 33 tests in `test_items.py`. Usefulness review closed 2026-12-06: 27 of 28 sampled items judged useful, precision 0.92 on the 13 judge-kept items; the formal report says FAIL only because 28 < 30 labels. Follow-ups: `item-quality-guards`. |
 | Slice 2 — `book-model-v1` | 2026-11-27 | `sections`, `passages`, `runs` schema; structure stage; `lifekit ingest`; `lifekit book sections` / `set-kind`. |
 | Slice 1 — `card-types-v1` | 2026-11-27 | Five card types in `card_types.toml` + loader; Pydantic content models, `spec()`, `validate_card()`. |
-| Slice 0 — `feed-only-ui` | 2026-11-27 | Feed is the only page; sidebar, chat, journal, and free-chat API removed. Archived at `../../openspec/archives/2026-11-27-feed-only-ui/`. |
+| Slice 0 — `feed-only-ui` | 2026-11-27 | Feed is the only page; sidebar, chat, journal, and free-chat API removed. Archived at `../../openspec/changes/archive/2026-11-27-feed-only-ui/`. |
 | Chat token streaming (SSE) | 2026-11-22 | Commit `072297a`. card-comments reuses the SSE events. |
 | Chat layout — DeepTutor-style single-column + sidebar Recent | 2026-10-15 | `/chat` single-column, sidebar collapsible "Recent" with recency grouping, rename/delete, "New chat"; `/chat/<id>` deep links, `/c/<id>` redirects. Fixed `TabContext` route sync. Spec archived at `../../openspec/archives/chat-layout-deeptutor-recent/`. |
 | Chat placeholder title | 2026-10-15 | Sentinel "New conversation"; replaced by the first 60 chars of the first user message (once). Spec archived at `../../openspec/archives/chat-placeholder-title/`. |
@@ -367,9 +345,9 @@ channels, and Langfuse observability were deliberately excluded.
 
 1. Learning runtime: evolve `lifekit/mcp/server.py` in place, or a second server
    beside it? (Parked with the program layer.)
-2. Dogfood exit check (`ROADMAP.md` → Dogfood exit check). Decide when
-   card-comments (slice 6) is done, before dogfood starts. Draft: use the feed on at least 10 of 14 days; at most 20% of
-   reacted cards disliked; at most 20% of coach replies disliked.
+2. Dogfood exit check (`ROADMAP.md` → Dogfood exit check). v1 is done, so decide
+   it before dogfood starts. Draft: use the feed on at least 10 of 14 days; at
+   most 20% of reacted cards disliked; at most 20% of coach replies disliked.
 3. ~~Usefulness precision target for item extraction v2~~ — decided
    2026-11-29: at least 0.8.
 4. ~~Re-ingest policy~~ — decided 2026-12-04: abort by default when the book
