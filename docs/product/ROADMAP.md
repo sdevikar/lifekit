@@ -50,6 +50,12 @@ later wait for dogfood to end.
 | 8 | A randomized pause before the coach replies, and a notification that opens the exact card | v4 | `openspec/changes/coach-delay-notifications/` |
 | 9 | An Android app and a project rename | v5 | `openspec/changes/android-app-rename/` |
 
+Delivery state: all nine proposals are drafted on `roadmap-v1` and pass
+`openspec validate`; none is approved. Building the three v1 polish slices is
+the next code work, and v2–v5 wait for dogfood. The stage table in
+`.agents/intent.md` still lists only v1–v4; it needs the approved one-line
+changes for v5 and the revised v2–v4 lines before the two documents agree.
+
 ## v1 in one picture
 
 The app is one column of cards. The phone and the desktop look the same.
