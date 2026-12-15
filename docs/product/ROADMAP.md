@@ -53,8 +53,7 @@ later wait for dogfood to end.
 Delivery state: all nine proposals are drafted on `roadmap-v1` and pass
 `openspec validate`; none is approved. Building the three v1 polish slices is
 the next code work, and v2–v5 wait for dogfood. The stage table in
-`.agents/intent.md` still lists only v1–v4; it needs the approved one-line
-changes for v5 and the revised v2–v4 lines before the two documents agree.
+`.agents/intent.md` now lists v5 and uses the same v2–v4 one-liners as this map.
 
 ## v1 in one picture
 

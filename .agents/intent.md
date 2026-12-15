@@ -98,9 +98,10 @@ These hold for the life of the product.
 | 0. PoC | Pipeline, coach tools, and a first feed and chat. Done 2026-10. |
 | 1. v1 | One book as a feed of cards, with comments, coach replies, and reactions. **Current.** |
 | Dogfood | Daily real use of v1 before anything new is designed. |
-| 2. v2 | A "+" button for posts not tied to a card, and a worksheet card type. |
-| 3. v3 | The model writes richer card layouts in OpenUI, such as animations. |
-| 4. v4 | Share a card and its context to an external chat app. |
+| 2. v2 | A "+" button, a worksheet card type, coach replies to reactions, and a comment panel that opens over the card. |
+| 3. v3 | A user profile, a chosen coach voice (or the author's tone), richer card layouts, and media in cards. |
+| 4. v4 | Share a card and its context to an external chat app, plus a natural reply pause and notifications to the card. |
+| 5. v5 | A native Android app, and the project rename. |
 
 Parked ideas, the reason for each stage, and the full decision log are in
 [`docs/product/ROADMAP.md`](../docs/product/ROADMAP.md). The slices of the
