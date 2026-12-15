@@ -1,0 +1,18 @@
+hooks:
+  - id: serena-activate
+    event: session.created
+    scope: all
+    actions:
+      - command: serena-hooks activate --client=vscode
+
+  - id: serena-remind
+    event: tool.before.*
+    scope: all
+    actions:
+      - command: serena-hooks remind --client=vscode
+
+  - id: serena-cleanup
+    event: session.idle
+    scope: all
+    actions:
+      - command: serena-hooks cleanup --client=vscode
