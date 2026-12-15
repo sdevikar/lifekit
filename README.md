@@ -19,8 +19,8 @@ symlinks to it.)
 
 Stage **v1** (see `docs/product/ROADMAP.md`): one book as a feed of cards, with
 comments, coach replies, and reactions. All seven v1 slices (0–6) are
-implemented on `roadmap-v1`; they are not merged to `main` yet. Dogfood is
-next.
+implemented on `roadmap-v1`; they are not merged to `main` yet. v1 polish
+comes first, then dogfood.
 
 - Stages and the reason for each decision: `docs/product/ROADMAP.md`
 - Current state + what's next: `docs/product/KANBAN.md`

@@ -27,11 +27,11 @@ date in [`openspec/archives/README.md`](../../openspec/archives/README.md).
 
 ## Current state
 
-Stage **v1** (`ROADMAP.md`) is done: one book as a feed of cards, with a
-comment thread under each card, coach replies, and reactions. Slices 0–6 are
-on `roadmap-v1` and are not merged to `main` yet. Dogfood is next, once three
-browser checks pass (see Now). The State column names the slice that landed
-each row.
+Stage **v1** (`ROADMAP.md`) is code-complete: one book as a feed of cards,
+with a comment thread under each card, coach replies, and reactions. Slices
+0–6 are on `roadmap-v1` and are not merged to `main` yet. Three v1 polish
+drafts and three browser checks remain before v1 counts as done and dogfood
+starts (see Now). The State column names the slice that landed each row.
 
 | Area | State |
 |------|-------|
@@ -54,7 +54,10 @@ each row.
 
 ## Now / In progress
 
-- **Dogfood** — next. Starts once the three open browser checks pass:
+- **v1 polish** — before dogfood. Drafts, not approved:
+  `coach-typing-indicator` (typing dots), `reaction-set` (reactions replace
+  like/dislike), `comment-author-labels` ("You" above the user's prose).
+- **Dogfood** — next, after the v1 polish and the three open browser checks:
   `feed-v1` 2.3, `card-comments` 2.2 and 2.4.
 - **`roadmap-v1` → `main`** — PR not opened yet.
 - **Archive after merge:** `feed-v1`, `card-comments`, `card-type-icons`,
@@ -94,6 +97,13 @@ block as ready-made context when replying on a card. `quote-grounding-citations`
 is only needed to add *where inside the chapter* (highlight offsets), not for
 the title.
 
+### v2 — social interaction (drafts, after dogfood)
+
+| Change | Covers | Status |
+|--------|--------|--------|
+| `coach-answers-reactions` | The coach answers a reaction as well as a comment; trigger set and throttle decided first | Draft 2026-12-14 |
+| `card-comment-overlay` | Comment icon; the card and its thread open over the feed; the typed draft persists | Draft 2026-12-14 |
+
 ## Deferred / Future
 
 Stage items that wait for dogfood (spaced repetition, search, memory, multi-book,
@@ -102,6 +112,7 @@ the program layer `step-8…step-11`, and more) are in `ROADMAP.md` → Parked.
 | Item | Reason |
 |------|--------|
 | Books tab | Single-book dogfood, no switching need yet. Add when book #2 exists. |
+| v3–v5 wishlist drafts | `user-profile-coach-voice`, `rich-media-cards`, `coach-delay-notifications`, `android-app-rename`. See ROADMAP → Wishlist and the phase map. |
 
 ## Known issues
 
@@ -345,8 +356,9 @@ channels, and Langfuse observability were deliberately excluded.
 
 1. Learning runtime: evolve `lifekit/mcp/server.py` in place, or a second server
    beside it? (Parked with the program layer.)
-2. Dogfood exit check (`ROADMAP.md` → Dogfood exit check). v1 is done, so decide
-   it before dogfood starts. Draft: use the feed on at least 10 of 14 days; at
+2. Dogfood exit check (`ROADMAP.md` → Dogfood exit check). v1 is code-complete,
+   so decide it before dogfood starts; `reaction-set` restates the dislike
+   measures. Draft: use the feed on at least 10 of 14 days; at
    most 20% of reacted cards disliked; at most 20% of coach replies disliked.
 3. ~~Usefulness precision target for item extraction v2~~ — decided
    2026-11-29: at least 0.8.

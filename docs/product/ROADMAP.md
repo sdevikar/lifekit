@@ -8,27 +8,47 @@ when to look at it again.
 - The work items (slices) and their status are in [`KANBAN.md`](KANBAN.md).
 - The assumptions with IDs are in [`ASSUMPTIONS.md`](ASSUMPTIONS.md).
 
-Last revised 2026-12-14: v1 shipped.
+Last revised 2026-12-14: v1 code-complete; wishlist bucketed into phases.
 
 ## The stages at a glance
 
 ```mermaid
 flowchart LR
-  S0[0. PoC<br/>done] --> S1[1. v1<br/>done]
+  S0[0. PoC<br/>done] --> S1[1. v1<br/>code-complete]
   S1 --> DF[Dogfood<br/>14 days]
-  DF --> S2[2. v2<br/>+ button, worksheet]
-  S2 --> S3[3. v3<br/>model-written cards]
-  S3 --> S4[4. v4<br/>share a card]
+  DF --> S2[2. v2<br/>social interaction]
+  S2 --> S3[3. v3<br/>voice + rich cards]
+  S3 --> S4[4. v4<br/>reach + reminders]
+  S4 --> S5[5. v5<br/>Android + rename]
 ```
 
 | Stage | What the user gets | Status |
 |-------|--------------------|--------|
 | 0. PoC | A pipeline that pulls exercises and ideas out of a PDF, coach tools, scheduling, and a first feed and chat. | Done 2026-10 |
-| 1. v1 | One book as a feed of cards. A comment thread under each card. The coach replies to every comment. Like and dislike on cards and on coach replies. | **Done 2026-12-14** — on `roadmap-v1`, not yet merged |
-| Dogfood | Daily real use of v1. Nothing new is designed until it ends. | Next — three browser checks still open (KANBAN → Now) |
-| 2. v2 | A "+" button to post a journal entry or check-in that is not tied to a card. A worksheet card type with a small form. | After dogfood |
-| 3. v3 | The model writes the card layout itself, in OpenUI, so a card can hold richer content such as an animation. | Later |
-| 4. v4 | Share a card, with its quote and your thread, to an external chat app such as ChatGPT. | Later |
+| 1. v1 | One book as a feed of cards. A comment thread under each card. The coach replies to every comment. A reaction set on cards and coach replies. | **Code-complete 2026-12-14** — v1 polish (below) before it counts as done; on `roadmap-v1`, not yet merged |
+| Dogfood | Daily real use of v1. Nothing new is designed until it ends. | Next — after the three browser checks and v1 polish (KANBAN → Now) |
+| 2. v2 | A "+" button to post a journal entry or check-in not tied to a card. A worksheet card type. The coach answers a reaction as well as a comment. The card's comment panel opens over the feed, social-app style. | After dogfood |
+| 3. v3 | A user profile and a chosen coach voice, including one that matches the book author's tone. The model writes card layouts in OpenUI, so cards can carry media such as pictures and GIFs. | Later |
+| 4. v4 | Share a card and its thread to an external chat app. Coach replies start after a natural pause, and a notification opens the card a reply belongs to. | Later |
+| 5. v5 | A native Android app, and the project rename. | Later |
+
+### Wishlist and the phase map (2026-12-14)
+
+The human's wishlist after first use, bucketed by phase. Every item has a draft
+proposal; none is approved. v1 polish builds before dogfood starts; v2 and
+later wait for dogfood to end.
+
+| # | Wishlist | Phase | Proposal |
+|---|----------|-------|----------|
+| 1 | Bouncing "Coach is typing" dots | v1 | `openspec/changes/coach-typing-indicator/` |
+| 2 | A reaction set (like, love, surprise, think, sad, dislike) instead of like/dislike | v1 | `openspec/changes/reaction-set/` |
+| 5 | Label the user's prose so it reads apart from the coach's | v1 | `openspec/changes/comment-author-labels/` |
+| 3 | The coach responds to a reaction, not only a comment | v2 | `openspec/changes/coach-answers-reactions/` |
+| 7 | Facebook-style comment icon and card-plus-thread overlay, with a draft that persists | v2 | `openspec/changes/card-comment-overlay/` |
+| 4 | A user profile and a chosen coach personality, optionally matched to the author's tone | v3 | `openspec/changes/user-profile-coach-voice/` |
+| 6 | Richer cards with pictures and GIFs | v3 | `openspec/changes/rich-media-cards/` |
+| 8 | A randomized pause before the coach replies, and a notification that opens the exact card | v4 | `openspec/changes/coach-delay-notifications/` |
+| 9 | An Android app and a project rename | v5 | `openspec/changes/android-app-rename/` |
 
 ## v1 in one picture
 
@@ -328,13 +348,16 @@ Each decision has four parts:
 
 ## Dogfood exit check
 
-Draft. v1 is done, so this is decided now, before dogfood starts.
+Draft. v1 is code-complete, so this is decided now, before dogfood starts.
 
 - The user opens the feed on at least 10 of 14 days.
 - At most 20% of the cards the user reacted to get a dislike.
 - At most 20% of coach replies get a dislike (D4).
 - Item extraction reaches at least 80% precision on the golden set
   (`item-extraction-v2/`).
+
+`reaction-set` (v1 polish) replaces like/dislike, so the two dislike measures
+are restated when that slice lands.
 
 ## Parked
 
@@ -347,7 +370,7 @@ Draft. v1 is done, so this is decided now, before dogfood starts.
 | Long-term user memory | Each card's thread is the only memory in v1. |
 | Multi-book feed | Prove one book first (D12). |
 | Program layer (coaching sessions, momentum, interviewer, invite to coach) | Comes after the core loop works. |
-| Notifications and nudges | Comes after the core loop works. |
+| Notifications and nudges | Scheduled in v4 (`coach-delay-notifications`); waits for the core loop. |
 | Knowledge graph or concept layer | No v1 feature reads a graph. |
 | Better retrieval (hybrid search, rerank) | Passages from the book model are the base. Tune after dogfood. |
 | A public book format or export | SQLite is the only source of truth. An export is a view; add it when a consumer exists. |
